@@ -164,3 +164,70 @@ One overlapping pair of requests from independent browser tabs. The production f
 | Regional sentiment tokenizer | 1.22 s | `AutoTokenizer.from_pretrained(MODEL_NAME)` and `xlm-roberta-base` at commit `60493ad012e07bfefb6ceba2efd24c07c0867667`. |
 
 Each browser card pointed to its own repository and pinned SHA. An anonymous attempt to index a repo outside the configured demo allowlist was blocked. API tests also cover invalid and valid owner tokens and denial through direct query routes. These are local smoke-test timings, excluding indexing and host cold starts.
+
+## 8. Repository map and Architecture view — December 11, 2026
+
+This section records the earlier diagram prototype. The current implementation uses the commit-scoped repository map and local Python import relationships in backend retrieval only.
+
+Compared the previous implementation at `68e7d79` with the commit-scoped repository map. Both runs used the same checkouts: `Vihant06/fape` at `5ad938672d7acef2457ada02ca758469bc9c9a96` and `Vihant06/regional-sentiment` at `60493ad012e07bfefb6ceba2efd24c07c0867667`.
+
+Candidate retrieval was timed in process, with warm checkouts and indexes. Each value is the median of eight measured calls after one warm-up. Accuracy here means whether the expected file appeared in the first five candidates.
+
+| Source sought | Expected file | Rank before → after | Retrieval median before → after |
+|---|---|---:|---:|
+| PostgreSQL vector search | `EN_10_…PostgreSQLandpgvector.py` | Miss → 1 | 7.13 → 14.28 ms |
+| Verification and self-correction | `EN_6_…SelfCorrection…py` | Miss → 1 | 14.03 → 20.55 ms |
+| Tool permissions and human approval | `EN_8_…PermissionManagement…py` | 1 → 1 | 13.31 → 19.08 ms |
+| Embedding generation and visualization | `EN_3_…TextEmbeddings…py` | Miss → 1 | 7.72 → 15.85 ms |
+| Keyword and semantic search | `EN_9_KeywordSearchandSemanticSearch.py` | Miss → 1 | 10.77 → 17.12 ms |
+| Sentiment training configuration | `src/train.py` | 1 → 1 | 13.26 → 16.92 ms |
+
+Top-five recall increased from **2/6 to 6/6**. The median of the six retrieval medians rose from **12.02 ms to 17.02 ms**.
+
+| Paired answer check | Before | After |
+|---|---|---|
+| Trace the pgvector exercise, name the distance operation and cite it | **13.39 s.** Said the operation was missing from its evidence. | **8.21 s.** Correctly identified `<=>` and linked to the pinned script. The answer still omitted the wider flow and cited the full 46-line file twice. |
+| Identify the sentiment model and training parameters | **0.04 s.** Correct model, settings and pinned citations. | **0.03 s.** Same answer and citations. |
+
+Each answer timing is one warm graph invocation. It excludes sign-in, HTTP streaming, indexing and browser rendering. Earlier paired attempts still missed the distance operation with the map alone. The final comparison includes reading the matching short top-level script, so the answer improvement cannot be attributed to file ranking alone.
+
+Architecture maps returned the requested SHA and 14 linked files for each repository. The map contained three resolved Python imports for regional-sentiment and zero for fape's standalone exercises. Warm in-process API calls returned in **1.09 s** and **1.02 s** respectively. These measurements include checkout validation and exclude authentication network requests and Mermaid rendering. The local browser reached sign-in, so the authenticated diagram view was not visually verified.
+
+## 9. Live browser answer benchmark — December 11, 2026
+
+Five prompts in the signed-in ChatGPT in-app browser after the saved-history schema was installed. Timings run from sending the prompt to the completed reply controls appearing. Repository linking and indexing are excluded, and time to first text was not measured. Each prompt ran once. The first timing is a lower bound because the initial 15-second observation timed out.
+
+| Repository | Prompt | Completion | Quality |
+|---|---|---:|---|
+| `fape` | In this repository, what is fape for? Give a short overview and name three representative exercises with source citations. | >15 s | Named three real exercises. The purpose overview dwelled on placeholder package metadata, and the first-line links were too narrow to support several implementation claims. |
+| `fape` | In this repo, which vector distance operator does the pgvector exercise use? Cite the implementation. | 21.24 s | Correctly identified `<=>`. The source verifier rejected the generated citation, leaving the answer without a working implementation link. |
+| `fape` | In this repo, trace how the vector similarity search exercise uses PostgreSQL and pgvector. Name the vector distance operation and cite the implementation lines. | 6.00 s | Correctly named extension setup, vector registration, and `<=>`. The 46-line source link was broader than needed, and the trace omitted embedding insertion and score ordering. |
+| `fape` | How does it turn that distance into a score, and which direction does it sort? Check the code and cite the exact SQL lines. | 15.29 s | Carried forward the topic, correctly explained `1 - distance` and descending sort, and cited the exact two SQL lines. |
+| `regional-sentiment` | What are the training parameters used in this repo and which model is used? | 1.31 s | Correct base model, learning rate, epochs, and default training batch size. Four pinned source spans. The configuration would be easier to read grouped by purpose. |
+
+The four fully timed replies ranged from **1.31–21.24 s**. The scoped training-settings lookup was the fastest answer. The two vector-operator prompts had the same factual target, but the shorter version was about 15 seconds slower and lost its citation. The strongest citation result was the follow-up at [SQL lines 37–38](https://github.com/Vihant06/fape/blob/5ad938672d7acef2457ada02ca758469bc9c9a96/list/EN_10_ImplementVectorSimilaritySearchUsingPostgreSQLandpgvector.py#L37-L38). These single runs describe the tested prompts and do not establish production latency percentiles.
+
+## 10. pgvector routing and citation retest — December 11, 2026
+
+Replayed the exact short and detailed prompts from section 9 in the signed-in ChatGPT browser at the same fape revision. Timings are single send-to-completion observations and exclude linking and indexing. The original run and retest used different conversation histories.
+
+| Prompt | Before | After |
+|---|---|---|
+| Short operator lookup | **21.24 s.** Correct operator, but no usable citation. | **1.17 s.** Correct operator and a verified link to SQL line 37. |
+| Detailed execution trace | **6.00 s.** Correct setup and operator with a 46-line citation. | **6.11 s.** Correct table definition and operator with a precise line 37 citation for the operator. The wider trace was still incomplete. |
+
+The short wording lacked enough filename terms to match the script through the previous local ranking and did not qualify for the lifecycle planner shortcut. It could enter model-led planning and synthesis, where the answer cited a range outside verified evidence. The new path matches the library name in the indexed filename, extracts the operator from a SQL literal in the pinned checkout, and passes the exact line through the existing verifier. An automated test checks that this prompt uses no model invocation.
+
+The GitIngest-style map improved top-five source-file retrieval from **2/6 to 6/6**, while median candidate lookup increased from **12.02 to 17.02 ms**. Reading and ranking the extra local metadata costs milliseconds. The GitDiagram-style visual prototype was on demand and has since been removed from the frontend. Its remaining backend import graph helps related-file discovery. No separate experiment isolated its effect on answer quality or measured a product-wide latency change.
+
+## 11. Browser ablation of the repository map and import graph — December 11, 2026
+
+The two exact prompts from section 9 ran twice per configuration in the signed-in ChatGPT in-app browser. Every run used a fresh conversation with empty history, the same model and settings, and `Vihant06/fape` at `5ad938672d7acef2457ada02ca758469bc9c9a96`. The temporary backend harness supplied the full index, cleared only its import edges, or returned an empty map. Normal FTS, checkout verification, authentication, and query limits remained active. Timings are from send to completed reply. Rate-limit responses were excluded and repeated.
+
+| Configuration | Short prompt, two runs (median) | Detailed prompt, two runs (median) | Operator correctly answered and linked to line 37 |
+|---|---:|---:|---:|
+| Map alone | 2.10 s, 2.53 s (**2.31 s**) | 6.80 s, 6.25 s (**6.52 s**) | **4/4** |
+| Map and imports | 3.51 s, 2.25 s (**2.88 s**) | 7.33 s, 5.98 s (**6.65 s**) | **4/4** |
+| Both disabled | 17.18 s, 12.28 s (**14.73 s**) | 19.62 s, 15.25 s (**17.43 s**) | **1/4** |
+
+Both map configurations consistently identified and cited the correct operator. Their detailed answers still omitted the broader PostgreSQL and pgvector flow. Without the map, one short answer was correct and cited, while the other three runs reported missing evidence. This snapshot had 14 map entries and **zero resolved local Python import edges**, so map-only and map-plus-imports supplied the same candidate files. The small timing differences between those two settings are run variation, not evidence of an import-graph slowdown. The configurations ran in blocks, and the first full-map request followed a backend restart. These results quantify the map's value for this script and cannot establish the import graph's value on a multi-module repository.

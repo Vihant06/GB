@@ -35,6 +35,74 @@ def test_compiled_graph_structure():
     assert "output_guardrail" in nodes
 
 
+def test_map_finds_camel_case_source_in_the_selected_revision():
+    from app.config import RepositorySnapshot, repository_scope
+    from app.graph.nodes import _repository_map_candidates
+
+    revision = "a" * 40
+    path = "list/GenerateandVisualizeTextEmbeddings.py"
+    with (
+        repository_scope(RepositorySnapshot("Team/Example", Path("."), revision)),
+        patch("app.graph.nodes.load_repository_map", return_value=[
+            {"path": path, "symbols": "", "source": True, "imports": ["src/math.py", "unindexed.py"]},
+            {"path": "src/math.py", "symbols": "", "source": True},
+            {"path": "README.md", "symbols": "", "source": False},
+        ]) as load,
+    ):
+        assert _repository_map_candidates("Where are text embeddings generated and visualized?") == [path]
+        assert _repository_map_candidates("Trace how text embeddings are generated and visualized.") == [
+            path, "src/math.py",
+        ]
+        assert [call.args for call in load.call_args_list] == [(f"team/example@{revision}",)] * 2
+
+
+def test_repository_intelligence_reads_mapped_top_level_script():
+    from app.config import RepositorySnapshot, repository_scope
+    from app.graph.nodes import run_repo_intel
+
+    query = "Trace the vector similarity search and name its distance operator."
+    filename = "ImplementVectorSimilaritySearch.py"
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / filename).write_text('query = "SELECT embedding <=> %s"\nprint(query)\n', encoding="utf-8")
+        with (
+            repository_scope(RepositorySnapshot("team/example", root, "a" * 40)),
+            patch("app.graph.nodes.load_repository_map", return_value=[
+                {"path": filename, "symbols": "", "source": True},
+            ]),
+        ):
+            [item] = run_repo_intel({"user_query": query, "sub_query": query})["evidence"]
+        assert item["file_path"] == filename
+        assert (item["start_line"], item["end_line"]) == (1, 2)
+        assert "<=>" in item["claim"]
+
+
+def test_short_pgvector_question_returns_the_exact_sql_line_without_model_calls():
+    from app.config import RepositorySnapshot, repository_scope
+
+    query = "In this repo, which vector distance operator does the pgvector exercise use? Cite the implementation."
+    filename = "SearchUsingPostgreSQLandpgvector.py"
+    revision = "a" * 40
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / filename).write_text(
+            'from pgvector.psycopg2 import register_vector\n'
+            'cursor.execute("""\nSELECT 1 - (embedding <=> %s) AS score\nFROM docs\n""")\n',
+            encoding="utf-8",
+        )
+        with (
+            repository_scope(RepositorySnapshot("team/example", root, revision)),
+            patch("app.graph.nodes.load_repository_map", return_value=[
+                {"path": filename, "symbols": "", "source": True},
+            ]),
+            patch("app.graph.nodes.check_and_record_query_rate_limit", return_value=(True, "")),
+            patch("app.graph.nodes.structured_invoke", side_effect=AssertionError("Unexpected model call")),
+        ):
+            report = repomind_graph.invoke({"user_query": query})["final_report"]
+    assert "The vector distance operator is `<=>`." in report
+    assert f"/blob/{revision}/{filename}#L3-L3" in report
+
+
 def test_input_guardrail_blocking():
     # Empty query
     state: RepoMindState = {

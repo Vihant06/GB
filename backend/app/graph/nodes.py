@@ -40,6 +40,7 @@ from app.config import (
 from app.database import (
     check_and_record_query_rate_limit,
     connect_sqlite,
+    load_repository_map,
     query_repo_symbols_fts,
     repository_cache_prefix,
 )
@@ -419,6 +420,8 @@ def _training_source_follow_up(query: str, context: str) -> str:
 
 def _local_fact_intent(query: str) -> str | None:
     lower = query.lower()
+    if re.search(r"\bwhich\b[^?]*\b(?:distance|similarity) operator\b", lower) and "pgvector" in lower and "trace" not in lower:
+        return "vector_operator"
     if re.fullmatch(r"\s*(?:what is this (?:repo(?:sitory)?|project) about|what does this (?:repo(?:sitory)?|project) do)\s*\?\s*", lower):
         return "overview"
     if re.search(r"\b(?:training (?:params?|parameters|settings|configuration|arguments)|hyperparameters)\b", lower):
@@ -434,8 +437,42 @@ def _local_fact_intent(query: str) -> str | None:
     return None
 
 
+def _vector_operator_evidence(paths: list[str]) -> list[dict]:
+    """Read actual SQL literals so the answer can cite the operator's source line."""
+    evidence = []
+    for filename in paths:
+        path, error = safe_repo_path(filename)
+        if error or path is None or not path.is_file() or path.suffix != ".py" or path.stat().st_size > 16000:
+            continue
+        source = path.read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"\b(?:from|import)\s+pgvector\b", source):
+            continue
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+        lines = source.splitlines()
+        for call in ast.walk(tree):
+            if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute) or call.func.attr != "execute" or not call.args:
+                continue
+            sql = call.args[0]
+            if not isinstance(sql, ast.Constant) or not isinstance(sql.value, str) or not re.search(r"\bSELECT\b", sql.value, re.I):
+                continue
+            for number in range(sql.lineno, sql.end_lineno + 1):
+                operator = re.search(r"<=>|<->|<#>|<\+>|<~>|<%>", lines[number - 1])
+                if operator and operator[0] in sql.value:
+                    evidence.append({"specialist": "repository_intelligence", "file_path": filename,
+                                     "start_line": number, "end_line": number,
+                                     "claim": f"The vector distance operator is `{operator[0]}`.",
+                                     "operator": operator[0]})
+    return evidence
+
+
 def _retrieve_local_facts(query: str) -> list[dict]:
     intent = _local_fact_intent(query)
+    if intent == "vector_operator":
+        located = _vector_operator_evidence(_repository_map_candidates(query))
+        return located if len({item["operator"] for item in located}) == 1 else []
     if intent == "overview":
         path, error = safe_repo_path("README.md")
         if error or path is None or not path.is_file():
@@ -621,11 +658,54 @@ def _lifecycle_symbols(query: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(symbol for term, names in concepts.items() if term in query for symbol in names))
 
 
+def _map_terms(text: str) -> set[str]:
+    text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text)
+    return {re.sub(r"(?:ed|es|s|e)$", "", word) if len(word) > 5 else word
+            for word in re.findall(r"[a-z]{3,}", text.lower())}
+
+
+def _repository_map_candidates(query: str) -> list[str]:
+    snapshot = get_repo_snapshot()
+    if not snapshot or not snapshot.revision:
+        return []
+    entries = load_repository_map(snapshot.index_key)
+    terms = _map_terms(query) - {
+        "trace", "explain", "where", "how", "the", "and", "are", "from", "which", "what",
+        "used", "this", "repository", "code", "show", "implemented", "work",
+    }
+    if _local_fact_intent(query) == "overview" or re.search(r"\b(?:about|overview of) this (?:repo|repository|project)\b", query, re.I):
+        roots = {"app", "main", "index", "server", "cli", "__main__"}
+        return sorted(
+            (entry["path"] for entry in entries),
+            key=lambda path: (path.lower() != "readme.md", Path(path).stem.lower() not in roots, path.count("/"), path),
+        )[:5]
+    matches = []
+    for entry in entries:
+        if not entry["source"]:
+            continue
+        path = entry["path"]
+        path_hits = len(terms & _map_terms(Path(path).stem))
+        symbol_hits = len(terms & _map_terms(entry["symbols"]))
+        library_hit = "pgvector" in terms and "pgvector" in path.lower()
+        if path_hits >= 2 or symbol_hits >= 2 or library_hit:
+            matches.append((-(3 * path_hits + symbol_hits + 3 * library_hit), path))
+    direct = [path for _, path in sorted(matches)[:3]]
+    if not direct or not re.search(r"\b(?:architecture|trace|flow|connect|interact|call|import)\w*\b", query, re.I):
+        return direct
+
+    by_path = {entry["path"]: entry for entry in entries if entry["source"]}
+    neighbors = dict.fromkeys(
+        target for path in direct for target in by_path[path].get("imports", [])
+        if target in by_path and target not in direct
+    )
+    return direct + list(neighbors)[:2]
+
+
 def _gather_lifecycle_candidates(repo_name: str, query: str, include_tests: bool = False) -> list[str]:
     """Discover 2-4 distinct production candidate files across stages + 1-hop AST imports/calls."""
     if not repo_name:
         return []
-    seen: list[str] = []
+    seen = [] if include_tests else _repository_map_candidates(query)
     # 1. Stage-decomposed FTS5 queries so later stages (e.g. routing, dependencies, error handling) surface
     for stage_q in list(_lifecycle_symbols(query)) + [query] + _extract_query_stages(query):
         try:
@@ -898,6 +978,21 @@ def run_repo_intel(state: dict):
                 ],
             }
 
+    mapped = _repository_map_candidates(user_query)
+    if mapped and mapped[0].endswith(".py") and len(_map_terms(Path(mapped[0]).stem) & _map_terms(user_query)) >= 3:
+        path, error = safe_repo_path(mapped[0])
+        if not error and path is not None and path.is_file() and path.stat().st_size <= 16000:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            source = "\n".join(lines)
+            if 1 < len(lines) <= 80 and not re.search(r"^\s*(?:async\s+def|def|class)\s+", source, re.M):
+                source, _ = redact_secrets(source)
+                exact_sql = _vector_operator_evidence(mapped[:1]) if "pgvector" in user_query.lower() else []
+                return {
+                    "evidence": exact_sql + [{"specialist": "repository_intelligence", "file_path": mapped[0],
+                                  "start_line": 1, "end_line": len(lines),
+                                  "claim": f"Top-level script source:\n```python\n{source}\n```"}],
+                    "trace_logs": ["[repository_intelligence | Local Lifecycle] Read the matching top-level script."],
+                }
     if _is_lifecycle_query(user_query):
         candidates = _gather_lifecycle_candidates(get_repo_full_name(), user_query, include_tests=False)
         extra_spans = _extract_focused_ast_spans(candidates, user_query, max_items=13)
@@ -908,9 +1003,15 @@ def run_repo_intel(state: dict):
                     "evidence": extra_spans,
                     "trace_logs": [f"[repository_intelligence | Local Lifecycle] Function spans: {spans}"],
                 }
-            result = _run_specialist(repo_intel_agent, "repository_intelligence", sub_query)
+            result = _run_specialist(repo_intel_agent, "repository_intelligence", sub_query + "\n" + wrap_untrusted(
+                "CANDIDATE SOURCE PATHS", "\n".join(candidates[:5])
+            ))
             result["evidence"] = extra_spans + result.get("evidence", [])
             return result
+    if mapped:
+        sub_query += "\nInspect these candidate paths when relevant and cite actual source lines:\n" + wrap_untrusted(
+            "REPOSITORY MAP PATHS", "\n".join(mapped)
+        )
     return _run_specialist(repo_intel_agent, "repository_intelligence", sub_query)
 
 

@@ -22,7 +22,7 @@ from app.config import (
     IGNORED_DIRS,
     get_repo_full_name,
 )
-from app.database import _classify_repo_file, _extract_doc_lang, index_repo_symbols
+from app.database import _classify_repo_file, _extract_doc_lang, index_repo_symbols, save_repository_map
 
 logger = logging.getLogger("repomind.repo_manager")
 _ready_indexes: dict[Path, Dict[str, Any]] = {}
@@ -111,6 +111,23 @@ def clone_and_index_repo(repo_url_or_slug: str) -> Dict[str, Any]:
     return prepare_query_repo(repo_url_or_slug)
 
 
+def _local_python_imports(tree: ast.AST, path: str, modules: dict[str, str]) -> set[str]:
+    targets = set()
+    package = path.split("/")[:-1]
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > len(package):
+                continue
+            prefix = package[:len(package) - node.level + 1] if node.level else []
+            base = ".".join(prefix + ([node.module] if node.module else []))
+            names = [base] + [".".join(filter(None, (base, alias.name))) for alias in node.names]
+        targets.update(modules[name] for name in names if name in modules and modules[name] != path)
+    return targets
+
+
 def _index_checkout(full_name: str, canonical_url: str, target_dir: Path, revision: str) -> Dict[str, Any]:
     py_files = []
     code_files = []
@@ -148,6 +165,9 @@ def _index_checkout(full_name: str, canonical_url: str, target_dir: Path, revisi
     ))
 
     fts_entries: list[tuple[str, str]] = []
+    imports: dict[str, set[str]] = {}
+    module_paths = {path.removesuffix(".py").removesuffix("/__init__").replace("/", "."): path for path in prod_py}
+    module_paths.update({name[4:]: path for name, path in list(module_paths.items()) if name.startswith("src.")})
     for rel_str in ordered_files:
         fpath = target_dir / rel_str
         if fpath.is_symlink() or not fpath.is_file() or fpath.stat().st_size > 512_000:
@@ -156,6 +176,7 @@ def _index_checkout(full_name: str, canonical_url: str, target_dir: Path, revisi
             try:
                 src = fpath.read_text(encoding="utf-8", errors="ignore")
                 tree = ast.parse(src)
+                imports[rel_str] = _local_python_imports(tree, rel_str, module_paths)
                 syms = []
                 for node in tree.body:
                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -177,7 +198,15 @@ def _index_checkout(full_name: str, canonical_url: str, target_dir: Path, revisi
             except Exception:
                 fts_entries.append((rel_str, rel_str))
 
-    index_repo_symbols(f"{full_name.lower()}@{revision}", fts_entries)
+    index_key = f"{full_name.lower()}@{revision}"
+    index_repo_symbols(index_key, fts_entries)
+    searchable = set(prod_py + non_py_prod)
+    save_repository_map(index_key, [
+        {"path": path, "symbols": preview.split(" | ", 1)[1][:600] if path.endswith(".py") and " | " in preview else "",
+         "imports": sorted(imports.get(path, set())), "source": path in searchable}
+        for path, preview in fts_entries
+        if path in searchable or path in manifests or path.lower() == "readme.md"
+    ])
 
     effective_code_count = len(py_files) if py_files else len(code_files)
 

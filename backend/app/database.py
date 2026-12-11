@@ -13,6 +13,7 @@ import re
 import sqlite3
 import threading
 import time
+import json
 from typing import Literal
 
 from app.config import DB_PATH, RATE_CFG, get_repo_snapshot
@@ -38,6 +39,19 @@ def connect_sqlite(db_path: str | None = None, timeout: float = 5.0) -> sqlite3.
     conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)};")
     conn.execute("PRAGMA synchronous=NORMAL;")
     return conn
+
+
+def save_repository_map(index_key: str, entries: list[dict]) -> None:
+    init_db()
+    with contextlib.closing(connect_sqlite()) as conn, conn:
+        conn.execute("INSERT OR REPLACE INTO repository_maps VALUES (?, ?)", (index_key, json.dumps(entries)))
+
+
+def load_repository_map(index_key: str) -> list[dict]:
+    init_db()
+    with contextlib.closing(connect_sqlite()) as conn:
+        row = conn.execute("SELECT entries FROM repository_maps WHERE index_key = ?", (index_key,)).fetchone()
+    return json.loads(row[0]) if row else []
 
 
 def reserve_repository_slot(actor_id: str, repo_name: str, db_path: str | None = None) -> bool:
@@ -87,6 +101,13 @@ def init_db(db_path: str | None = None, force: bool = False) -> None:
                         repo_name TEXT NOT NULL,
                         reserved_at REAL NOT NULL,
                         PRIMARY KEY (actor_id, repo_name)
+                    )
+                """)
+
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS repository_maps (
+                        index_key TEXT PRIMARY KEY,
+                        entries TEXT NOT NULL
                     )
                 """)
 
