@@ -35,6 +35,64 @@ def test_compiled_graph_structure():
     assert "output_guardrail" in nodes
 
 
+def test_linked_repository_inventory_counts_git_paths_instead_of_retrieved_passages():
+    from git import Repo
+    from app.config import RepositorySnapshot, repository_scope
+    from app.graph.nodes import classify_query_llm
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for filename in ("README.md", "app.py"):
+            (root / filename).write_text("test\n", encoding="utf-8")
+        with Repo.init(root) as repo:
+            repo.index.add(["README.md", "app.py"])
+            revision = repo.index.commit("Add tracked files").hexsha
+        (root / "local.txt").write_text("not tracked", encoding="utf-8")
+        with (
+            repository_scope(RepositorySnapshot("team/example", root, revision)),
+            patch("app.graph.nodes.check_and_record_query_rate_limit", return_value=(True, "")),
+            patch("app.graph.nodes.structured_invoke", side_effect=AssertionError("Unexpected model call")),
+        ):
+            assert classify_query_llm("tell me about this")[0] == "repo_specific"
+            for query in ("total no of files and their titles", "list all of the total no of files and their titles",
+                          "give me a list of files title and total count"):
+                report = repomind_graph.invoke({"user_query": query})["final_report"]
+                assert "**2 tracked files**" in report, report
+                assert "README.md\napp.py" in report and "local.txt" not in report
+                assert f"/tree/{revision}" in report
+            correction = repomind_graph.invoke({"user_query": "but there are total 10 files you listed?"})["final_report"]
+            assert "**2 tracked files**" in correction
+
+
+def test_plain_repository_overview_and_description_followup_use_real_exercise_paths():
+    from git import Repo
+    from app.config import RepositorySnapshot, repository_scope
+
+    files = ["EN_1_ContextUnderstandingUsingLLMs.py", "EN_2_TreeofThoughts.py",
+             "EN_3_VectorSimilaritySearchUsingPostgreSQLandpgvector.py"]
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for name in files:
+            (root / name).write_text("# example\n", encoding="utf-8")
+        (root / "pyproject.toml").write_text('[project]\ndescription = "Add your description here"\n', encoding="utf-8")
+        with Repo.init(root) as repo:
+            repo.index.add([*files, "pyproject.toml"])
+            revision = repo.index.commit("Add exercises").hexsha
+        with (
+            repository_scope(RepositorySnapshot("team/example", root, revision)),
+            patch("app.graph.nodes.check_and_record_query_rate_limit", return_value=(True, "")),
+            patch("app.graph.nodes.structured_invoke", side_effect=AssertionError("Unexpected model call")),
+        ):
+            history = []
+            for query in ("tell me about this", "repo", "tell me about this repo",
+                          "give me a short description in 100 words about it"):
+                report = repomind_graph.invoke({"user_query": query, "chat_history": history})["final_report"]
+                assert "3 numbered Python exercises" in report
+                assert "Add your description here" not in report
+                assert f"/blob/{revision}/{files[-1]}" in report
+                history.extend([{"role": "user", "text": query}, {"role": "model", "text": report}])
+
+
 def test_map_finds_camel_case_source_in_the_selected_revision():
     from app.config import RepositorySnapshot, repository_scope
     from app.graph.nodes import _repository_map_candidates

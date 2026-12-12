@@ -17,6 +17,7 @@ import sqlite3
 from typing import Callable, Literal, Optional
 from urllib.parse import quote, urlsplit
 
+from git import GitError, Repo
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.types import Send
 
@@ -31,6 +32,7 @@ from app.budget import get_current_budget
 from app.config import (
     DB_PATH,
     MAX_QUERY_CHARS,
+    RepositorySnapshot,
     fast_llm,
     get_repo_full_name,
     get_repo_root,
@@ -127,6 +129,11 @@ def _with_context(query: str, context: str) -> str:
 def classify_query_llm(query: str, context: str = "") -> tuple[str, str, str]:
     """Choose public web, direct coding, or checkout evidence based on the question."""
     current_repo = get_repo_full_name()
+    if current_repo and (
+        _file_inventory_requested(query)
+        or _repo_overview_requested(query)
+    ):
+        return "repo_specific", "The question refers to the linked repository.", ""
     if current_repo and (
         _training_source_follow_up(query, context)
         or (_local_fact_intent(query) == "training_settings" and re.search(r"\b(?:this|here|used)\b", query, re.I))
@@ -250,12 +257,103 @@ def rate_limit_gate_node(state: RepoMindState):
 
 def route_after_rate_limit(
     state: RepoMindState,
-) -> Literal["orchestrator_plan", "general_coding", "end"]:
+) -> Literal["orchestrator_plan", "general_coding", "file_inventory", "end"]:
     if state.get("final_report"):
         return "end"
     if state.get("plan_reasoning") in {"__ROUTE__:general_coding", "__ROUTE__:web_research"}:
         return "general_coding"
+    query = state.get("user_query", "")
+    if _file_inventory_requested(query) or (
+        state.get("plan_reasoning") == "__ROUTE__:repo_specific" and _repo_overview_requested(query)
+    ):
+        return "file_inventory"
     return "orchestrator_plan"
+
+
+def _file_inventory_requested(query: str) -> bool:
+    if re.search(r"\bfiles\s+(?:that|which|containing|matching|under|in\s+(?!this\b|the\s+repo\b))", query, re.I):
+        return False
+    return bool(re.search(
+        r"\b(?:how many|total\s+(?:no\.?|number)\s+of|number\s+of|count(?:\s+all)?)\s+(?:(?:tracked|repository|repo)\s+)?files\b"
+        r"|\b(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:(?:the|tracked|repository|repo)\s+)*files\s*[?.!]*$"
+        r"|\b(?:list|show)\b[^.!?]*\bfiles?\s+(?:titles?|names?|paths?)\b[^.!?]*\b(?:total\s+)?count\b"
+        r"|\b(?:total(?:\s+of)?\s+)?\d+\s+files\s+(?:you\s+)?listed\b",
+        query, re.I,
+    ))
+
+
+def _repo_overview_requested(query: str) -> bool:
+    return bool(re.fullmatch(
+        r"\s*(?:(?:the )?repo(?:sitory)?|(?:tell me about|explain|describe|summarize|what is)\s+"
+        r"(?:this|it|(?:this |the )?(?:repo(?:sitory)?|project|codebase))|"
+        r"(?:give me|write|provide)\s+(?:a\s+)?(?:short\s+|brief\s+)?(?:description|summary|overview)"
+        r"(?:\s+in\s+(?:about\s+)?\d+\s+words)?\s+(?:about|of|for)\s+"
+        r"(?:it|this(?:\s+(?:repo(?:sitory)?|project|codebase))?|the\s+repo(?:sitory)?))[?.!]*\s*",
+        query, re.I,
+    ))
+
+
+def file_inventory_node(state: RepoMindState):
+    snapshot = get_repo_snapshot()
+    if not snapshot or not snapshot.revision or not re.fullmatch(r"[a-f0-9]{40}", snapshot.revision):
+        return {"final_report": "Link a repository to check its tracked files."}
+    try:
+        with Repo(snapshot.root) as repo:
+            paths = sorted(entry.path for entry in repo.commit(snapshot.revision).tree.traverse()
+                           if entry.type == "blob")
+    except (OSError, GitError, ValueError):
+        return {"final_report": "I couldn’t read the tracked files at the pinned commit."}
+    tree_url = f"https://github.com/{snapshot.name}/tree/{snapshot.revision}"
+    if _repo_overview_requested(state["user_query"]):
+        return _overview_from_tree(snapshot, paths, tree_url)
+    report = f"**{len(paths):,} tracked files** at commit `{snapshot.revision[:12]}`. [Browse the pinned Git tree]({tree_url})"
+    if paths and re.search(r"\b(?:list|show|titles?|names?|paths?)\b", state["user_query"], re.I):
+        limit = 200
+        if len(paths) > limit:
+            report += f"\n\nShowing the first {limit} paths. The Git tree contains the full list."
+        escaped_paths = [path.replace("`", "\\u0060").replace("\n", "\\n").replace("\r", "\\r")
+                         for path in paths[:limit]]
+        report += "\n\n```text\n" + "\n".join(escaped_paths) + "\n```"
+    return {"final_report": report, "trace_logs": ["Read the pinned Git file tree."]}
+
+
+def _overview_from_tree(snapshot: RepositorySnapshot, paths: list[str], tree_url: str) -> dict:
+    exercises = []
+    for path in paths:
+        match = re.fullmatch(r"(?:[A-Z]{2}_)?(\d+)_(.+)\.py", Path(path).name)
+        if match:
+            exercises.append((int(match[1]), match[2], path))
+    if len(exercises) >= 3:
+        exercises.sort()
+        sample = [exercises[i] for i in (0, len(exercises) // 3, len(exercises) * 2 // 3, len(exercises) - 1)]
+        samples = []
+        for _, name, path in dict.fromkeys(sample):
+            name = re.sub(r"(PostgreSQL|LLMs?)(and|for|using)", r"\1 \2 ", name)
+            title = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+            title = re.sub(r"(?<=[a-z])(?:and|using|for)(?=\s+[A-Z])", lambda m: f" {m[0]}", title)
+            title = re.sub(r"[^\w ,.\-]", " ", title).replace("_", " ")
+            title = re.sub(r",\s*", ", ", title).replace("Postgre SQL", "PostgreSQL")
+            url = f"https://github.com/{snapshot.name}/blob/{snapshot.revision}/{quote(path)}"
+            samples.append(f"[{title}]({url})")
+        projects = ", ".join(samples[:-1]) + ", and " + samples[-1]
+        report = (
+            f"**{snapshot.name.split('/')[-1]}** is a collection of {len(exercises)} numbered Python exercises. "
+            f"The scripts cover {projects}. Each link opens the exercise at the commit RepoMind inspected, "
+            f"so you can jump directly into the implementation for a topic. "
+            f"The repository also contains {len(paths):,} tracked files in total, including its source and project files."
+        )
+    else:
+        description = _retrieve_local_facts("what is this repo about?")
+        overview = description[-1]["claim"].removeprefix("The README describes its purpose:\n\n> ").strip() if description else ""
+        if re.fullmatch(r"(?:add|insert|write) (?:your |a )?description here[.!]?", overview, re.I):
+            overview = ""
+        directories = sorted({path.split("/", 1)[0] for path in paths if "/" in path})
+        layout = ", ".join(quote(name, safe=" -_.") for name in directories[:8])
+        report = overview or f"**{snapshot.name}** contains {len(paths):,} tracked files at this commit."
+        if layout:
+            report += f" The top-level folders include {layout}."
+    return {"final_report": f"{report}\n\n[Browse the pinned Git tree]({tree_url})",
+            "trace_logs": ["Read the pinned Git file tree for the repository overview."]}
 
 
 def general_coding_node(state: RepoMindState):
