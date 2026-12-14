@@ -82,7 +82,9 @@ def test_plain_repository_overview_and_description_followup_use_real_exercise_pa
             repository_scope(RepositorySnapshot("team/example", root, revision)),
             patch("app.graph.nodes.check_and_record_query_rate_limit", return_value=(True, "")),
             patch("app.graph.nodes.structured_invoke", side_effect=AssertionError("Unexpected model call")),
+            patch("app.graph.nodes.overview_llm") as overview_model,
         ):
+            overview_model.invoke.side_effect = RuntimeError("Provider unavailable")
             history = []
             for query in ("tell me about this", "repo", "tell me about this repo",
                           "give me a short description in 100 words about it"):
@@ -91,6 +93,14 @@ def test_plain_repository_overview_and_description_followup_use_real_exercise_pa
                 assert "Add your description here" not in report
                 assert f"/blob/{revision}/{files[-1]}" in report
                 history.extend([{"role": "user", "text": query}, {"role": "model", "text": report}])
+            overview_model.invoke.side_effect = None
+            overview_model.invoke.return_value.content = "Start with context before exploring vector search. [S1] [S3]"
+            report = repomind_graph.invoke({"user_query": "give me a short description in 100 words about it",
+                                            "chat_history": history})["final_report"]
+            assert report.startswith("Start with context")
+            assert f"/blob/{revision}/{files[-1]}#L1-L1" in report and "[S3]" not in report
+            evidence = overview_model.invoke.call_args.args[0][-1].content
+            assert "# example" in evidence and "100 words" in evidence
 
 
 def test_map_finds_camel_case_source_in_the_selected_revision():

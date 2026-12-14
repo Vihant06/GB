@@ -192,6 +192,7 @@ RATE_CFG = RateLimitConfig()
 # LLM Models (NVIDIA NIM & Groq mixed defaults)
 PRIMARY_MODEL = os.getenv("REPOMIND_PRIMARY_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
 FAST_MODEL = os.getenv("REPOMIND_FAST_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
+OVERVIEW_MODEL = os.getenv("REPOMIND_OVERVIEW_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 GROQ_FAST_MODEL = os.getenv("REPOMIND_GROQ_FAST_MODEL", "qwen/qwen3.8-27b")
 GROQ_MODEL = os.getenv("REPOMIND_GROQ_MODEL", "openai/gpt-oss-120b")
 
@@ -232,6 +233,11 @@ except Exception:
     # Allows offline testing/mocking without failing on import
     llm = None  # type: ignore
     fast_llm = None  # type: ignore
+
+try:
+    overview_llm = create_chat_nvidia(OVERVIEW_MODEL, max_tokens=448) if NVIDIA_API_KEY else None
+except Exception:
+    overview_llm = None
 
 
 def get_masked_key(key: str) -> str:
