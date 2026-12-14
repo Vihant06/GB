@@ -102,6 +102,7 @@ def _conversation_context(query: str, history: list[dict]) -> str:
     """Keep brief reference-dependent turns grounded in the current chat."""
     follow_up = re.search(
         r"\b(?:it|this|that|those|same|previous|above|earlier|again|instead|last answer)\b"
+        r"|\b(?:each|every) step\b"
         r"|^\s*(?:and|also|now|why|what about|how about|in|using|show me|give me)\b",
         query,
         re.IGNORECASE,
@@ -137,6 +138,8 @@ def classify_query_llm(query: str, context: str = "") -> tuple[str, str, str]:
         or _repo_overview_style(query, context)
     ):
         return "repo_specific", "The question refers to the linked repository.", ""
+    if current_repo and _training_explanation_question(query, context):
+        return "repo_specific", "The question asks about the repository training workflow.", ""
     if current_repo and (
         _training_source_follow_up(query, context)
         or (_local_fact_intent(query) == "training_settings" and re.search(r"\b(?:this|here|used)\b", query, re.I))
@@ -667,6 +670,18 @@ def _ast_extract_symbol_evidence(user_query: str) -> list[dict]:
                             })
 
     return evidence[:6]
+
+
+def _training_explanation_question(query: str, context: str = "") -> str:
+    wants_explanation = re.search(r"\b(?:explain|explanation|steps?|models?)\b", query, re.I)
+    if wants_explanation and _local_fact_intent(query) == "training":
+        return query
+    if not re.search(r"\b(?:each|every) step\b", query, re.I):
+        return ""
+    for line in reversed(context.splitlines()):
+        if line.startswith("User: ") and _local_fact_intent(line[6:]) in ("training", "training_settings"):
+            return "Explain each step of the training workflow in the linked repository and identify the models used."
+    return ""
 
 
 def _training_source_follow_up(query: str, context: str) -> str:
@@ -1262,7 +1277,9 @@ def run_repo_intel(state: dict):
     """Use AST fast path for narrow symbol queries; multi-file lifecycle retrieval for flow questions."""
     sub_query = state.get("sub_query", "")
     user_query = state.get("user_query", "")
-    facts = _retrieve_local_facts(user_query) or _retrieve_local_facts(sub_query)
+    facts = []
+    if not _training_explanation_question(user_query) and not _training_explanation_question(sub_query):
+        facts = _retrieve_local_facts(user_query) or _retrieve_local_facts(sub_query)
     if facts:
         return {"evidence": facts, "trace_logs": ["[Repository facts] Read matching source."]}
     if "context-local" in user_query.lower():
@@ -1375,6 +1392,13 @@ def orchestrator_plan_node(state: RepoMindState):
     curr_repo = get_repo_full_name()
     query = state["user_query"]
     source_question = _training_source_follow_up(query, state.get("conversation_context", "")) or query
+    training_question = _training_explanation_question(query, state.get("conversation_context", ""))
+    if attempt == 1 and training_question:
+        return {
+            "attempt_count": attempt,
+            "plan_reasoning": "Trace the training workflow and model initialization.",
+            "tasks": [{"specialist": "repository_intelligence", "sub_query": training_question}],
+        }
     if attempt == 1 and _local_fact_intent(source_question):
         return {
             "attempt_count": attempt, "plan_reasoning": "Inspect repository source.",
