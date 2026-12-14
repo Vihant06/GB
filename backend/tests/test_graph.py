@@ -94,10 +94,12 @@ def test_plain_repository_overview_and_description_followup_use_real_exercise_pa
                 assert f"/blob/{revision}/{files[-1]}" in report
                 history.extend([{"role": "user", "text": query}, {"role": "model", "text": report}])
             overview_model.invoke.side_effect = None
-            overview_model.invoke.return_value.content = "Start with context before exploring vector search. [S1] [S3]"
+            overview_model.invoke.return_value.content = (
+                "[S1] Practice context understanding.\n[S2] Explore tree-based reasoning.\n[S3] Search vectors."
+            )
             report = repomind_graph.invoke({"user_query": "give me a short description in 100 words about it",
                                             "chat_history": history})["final_report"]
-            assert report.startswith("Start with context")
+            assert "Practice context understanding" in report
             assert f"/blob/{revision}/{files[-1]}#L1-L1" in report and "[S3]" not in report
             evidence = overview_model.invoke.call_args.args[0][-1].content
             assert "# example" in evidence and "100 words" in evidence
