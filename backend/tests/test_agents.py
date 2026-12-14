@@ -69,3 +69,25 @@ def test_structured_invoke_mocked():
     assert result.name == "requests"
     assert result.count == 5
     assert result.tags == ["http", "network"]
+
+
+def test_shared_model_backup_preserves_tools_and_stream():
+    from types import SimpleNamespace
+    from langchain_core.runnables import RunnableLambda
+    from app.config import model_with_backup
+
+    def unavailable(messages):
+        raise RuntimeError("Endpoint degraded")
+
+    def bind_tools(tools):
+        assert tools == ["read_file"]
+        return RunnableLambda(lambda messages: "read_file")
+
+    primary = SimpleNamespace(model="first", bind_tools=lambda tools: RunnableLambda(unavailable))
+    backup = SimpleNamespace(model="second", bind_tools=bind_tools)
+    assert model_with_backup(primary, backup, ["read_file"]).invoke(["query"]) == "read_file"
+    primary = RunnableLambda(unavailable)
+    primary.model = "first"
+    backup = RunnableLambda(lambda messages: "answer")
+    backup.model = "second"
+    assert list(model_with_backup(primary, backup).stream(["query"])) == ["answer"]

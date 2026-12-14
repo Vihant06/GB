@@ -76,6 +76,8 @@ repo_intel_agent = build_specialist(
     tools=repo_intel_tools,
     system_prompt=(
         "Find the exact local source for the question. Search for named symbols or data, then read the supporting lines. "
+        "For behavior questions follow references to the actual call site or decision. A declaration alone is insufficient. "
+        "Use narrow line ranges. Explain the operation in prose unless the user explicitly asks to see a snippet. "
         "For overviews, use the README and entry point. For flows, follow callers into implementations. "
         "For code extraction, read the full requested block. For datasets, identify real files or source IDs. "
         "Use external docs only for an explicit request or unresolved library behavior."

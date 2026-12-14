@@ -653,7 +653,6 @@ export default function App() {
   };
 
   const closeHistory = () => {
-    openRequest.current += 1;
     setShowSavedChats(false);
   };
 

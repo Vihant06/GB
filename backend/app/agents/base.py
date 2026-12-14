@@ -16,7 +16,7 @@ from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel
 from typing_extensions import TypedDict
 
-from app.config import fast_llm, llm
+from app.config import fast_llm, llm, model_with_backup, nim_fast, nim_primary
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -305,8 +305,7 @@ def build_specialist(
     max_steps: int = 6,
 ):
     """Assemble and compile an isolated specialist LangGraph ReAct agent."""
-    model = fast_llm or llm
-    bound_llm = model.bind_tools(tools) if hasattr(model, "bind_tools") else model
+    bound_llm = model_with_backup(nim_fast, nim_primary, tools) if nim_fast else None
 
     def agent_node(state: SpecialistState):
         msgs = [SystemMessage(content=system_prompt)] + state["messages"]

@@ -7,6 +7,7 @@ FTS5 documentation search, and concurrency-safe atomic rate limiting.
 from __future__ import annotations
 
 import contextlib
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -199,6 +200,8 @@ def check_and_record_query_rate_limit(
     Enforce per-minute and per-day query sliding windows in SQLite atomically.
     Uses IMMEDIATE transactions to serialize check-and-record across multiple processes/workers.
     """
+    if os.getenv("REPOMIND_LOCAL_UNLIMITED_QUERIES") == "1":
+        return True, ""
     init_db(db_path)
     now = time.time()
     today = _utc_day_str(now)

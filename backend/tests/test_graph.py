@@ -95,14 +95,60 @@ def test_plain_repository_overview_and_description_followup_use_real_exercise_pa
                 history.extend([{"role": "user", "text": query}, {"role": "model", "text": report}])
             overview_model.invoke.side_effect = None
             overview_model.invoke.return_value.content = (
-                "[S1] Practice context understanding.\n[S2] Explore tree-based reasoning.\n[S3] Search vectors."
+                '{"answer":"Practice context understanding (Source 1) and try out vector search.","sources":[1,3]}'
             )
             report = repomind_graph.invoke({"user_query": "give me a short description in 100 words about it",
                                             "chat_history": history})["final_report"]
             assert "Practice context understanding" in report
             assert f"/blob/{revision}/{files[-1]}#L1-L1" in report and "[S3]" not in report
             evidence = overview_model.invoke.call_args.args[0][-1].content
-            assert "# example" in evidence and "100 words" in evidence
+            guidance = overview_model.invoke.call_args.args[0][0].content
+            assert "# example" in evidence and "Earlier chat" in evidence
+            assert "100 words" in guidance and "one cohesive paragraph" in guidance
+            assert files[1] not in report and "(Source 1)" not in report
+            assert "Assistant:" not in evidence
+
+            report = repomind_graph.invoke({"user_query": "make that two sentences", "chat_history": history})["final_report"]
+            assert "Practice context understanding" in report
+            assert "self-contained README description" in overview_model.invoke.call_args.args[0][0].content
+
+            overview_model.invoke.return_value.content = '{"answer":"Learn vector search.","sources":[99]}'
+            report = repomind_graph.invoke({"user_query": "what can I learn from this repo?"})["final_report"]
+            assert "what they would learn" in overview_model.invoke.call_args.args[0][0].content
+            assert "S99" not in report and "3 numbered Python exercises" in report
+
+
+def test_compound_overview_uses_pinned_readme_example_without_specialists():
+    from git import Repo
+    from app.config import RepositorySnapshot, repository_scope
+    from app.graph.nodes import _repo_overview_style
+
+    assert _repo_overview_style("Describe this repository and what it is used for") == "purpose"
+    assert not _repo_overview_style("Tell me about this repo and trace request validation")
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "README.md").write_text(
+            "# Example API\n\nA Python framework for building APIs.\n\n"
+            "## Example\n\nUse a GET route to return JSON.\n```python\nprint('hello')\n```\n", encoding="utf-8",
+        )
+        with Repo.init(root) as repo:
+            repo.index.add(["README.md"])
+            revision = repo.index.commit("Document the API example").hexsha
+        with (
+            repository_scope(RepositorySnapshot("team/api", root, revision)),
+            patch("app.graph.nodes.check_and_record_query_rate_limit", return_value=(True, "")),
+            patch("app.graph.nodes.structured_invoke", side_effect=AssertionError("Unexpected specialist planning")),
+            patch("app.graph.nodes.overview_llm") as model,
+        ):
+            model.invoke.return_value.content = '{"answer":"It builds Python APIs, such as a GET route that returns JSON.","sources":[2]}'
+            report = repomind_graph.invoke({"user_query": "Tell me about this repo and where it is used."})["final_report"]
+            assert "GET route" in report and f"/blob/{revision}/README.md#L5-L10" in report
+            assert "README usage example" in model.invoke.call_args.args[0][-1].content
+            history = [{"role": "user", "text": "tell me about repo"}, {"role": "model", "text": report}]
+            starter = repomind_graph.invoke({"user_query": "give me start code of it", "chat_history": history})
+            assert "print('hello')" in starter["final_report"]
+            assert f"/blob/{revision}/README.md#L9-L9" in starter["final_report"]
+            model.invoke.assert_called_once()
 
 
 def test_map_finds_camel_case_source_in_the_selected_revision():

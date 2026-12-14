@@ -79,6 +79,7 @@ class QueryRouteJudgment(BaseModel):
 
 
 class SpecialistTask(BaseModel):
+    source_targets: list[str] = Field(default_factory=list, description="Candidate path.py:function_name pairs for verification.")
     specialist: SpecialistName = Field(description="Which specialist agent to invoke.")
     sub_query: str = Field(description="Focused, concrete question for this specialist to investigate.")
 

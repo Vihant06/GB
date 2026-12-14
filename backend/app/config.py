@@ -190,8 +190,8 @@ EXT_CONFIG = ExternalConfig()
 RATE_CFG = RateLimitConfig()
 
 # LLM Models (NVIDIA NIM & Groq mixed defaults)
-PRIMARY_MODEL = os.getenv("REPOMIND_PRIMARY_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
-FAST_MODEL = os.getenv("REPOMIND_FAST_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
+PRIMARY_MODEL = os.getenv("REPOMIND_PRIMARY_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+FAST_MODEL = os.getenv("REPOMIND_FAST_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 OVERVIEW_MODEL = os.getenv("REPOMIND_OVERVIEW_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 GROQ_FAST_MODEL = os.getenv("REPOMIND_GROQ_FAST_MODEL", "qwen/qwen3.8-27b")
 GROQ_MODEL = os.getenv("REPOMIND_GROQ_MODEL", "openai/gpt-oss-120b")
@@ -218,24 +218,37 @@ def create_chat_groq(model_name: str, max_tokens: int = 4096, temperature: float
     )
 
 
-# True NVIDIA-only fast mode: use nvidia/nemotron-3.5-bolt-e4b (0.67s chat, 0.51s tool-calling)
-# unless REPOMIND_PROVIDER=groq is explicitly requested.
+def model_with_backup(primary, backup, tools=None):
+    """Bind the same tool schema before composing LangChain's invocation and streaming fallback."""
+    def prepare(client):
+        runner = client.bind_tools(tools) if tools else client
+        if getattr(client, "model", "").startswith("nvidia/nemotron-3.5-"):
+            runner = runner.bind(chat_template_kwargs={"enable_thinking": False})
+        return runner
+
+    first = prepare(primary)
+    if backup is None or primary.model == backup.model:
+        return first
+    return first.with_fallbacks([prepare(backup)])
+
+
+nim_fast = nim_primary = None
 try:
+    nim_fast = create_chat_nvidia(FAST_MODEL, max_tokens=2048)
+    nim_primary = create_chat_nvidia(PRIMARY_MODEL, max_tokens=4096)
+    fast_llm = model_with_backup(nim_fast, nim_primary)
     if os.getenv("REPOMIND_PROVIDER", "nvidia").lower() == "groq" and GROQ_API_KEY:
-        nim_fast = create_chat_nvidia(FAST_MODEL, max_tokens=2048, temperature=0.0)
         groq_primary = create_chat_groq(GROQ_MODEL, max_tokens=4096, temperature=0.0, max_retries=0)
-        fast_llm = nim_fast
-        llm = groq_primary.with_fallbacks([nim_fast])
+        llm = groq_primary.with_fallbacks([fast_llm])
     else:
-        llm = create_chat_nvidia(PRIMARY_MODEL, max_tokens=4096, temperature=0.0)
-        fast_llm = create_chat_nvidia(FAST_MODEL, max_tokens=2048, temperature=0.0)
+        llm = model_with_backup(nim_primary, nim_fast)
 except Exception:
     # Allows offline testing/mocking without failing on import
     llm = None  # type: ignore
     fast_llm = None  # type: ignore
 
 try:
-    overview_llm = create_chat_nvidia(OVERVIEW_MODEL, max_tokens=448) if NVIDIA_API_KEY else None
+    overview_llm = model_with_backup(create_chat_nvidia(OVERVIEW_MODEL, max_tokens=448), nim_primary) if NVIDIA_API_KEY else None
 except Exception:
     overview_llm = None
 
