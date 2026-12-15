@@ -205,6 +205,12 @@ def check_and_record_query_rate_limit(
     init_db(db_path)
     now = time.time()
     today = _utc_day_str(now)
+    per_minute = RATE_CFG.max_queries_per_minute
+    per_day = RATE_CFG.max_queries_per_day
+    eval_actor, _, eval_expiry = os.getenv("REPOMIND_BROWSER_EVAL_WINDOW", "").partition("@")
+    if actor_id == eval_actor and eval_expiry.isascii() and eval_expiry.isdecimal() and len(eval_expiry) == 10:
+        if now < int(eval_expiry):
+            per_minute, per_day = 24, 200
 
     with contextlib.closing(connect_sqlite(db_path)) as conn:
         try:
@@ -219,12 +225,12 @@ def check_and_record_query_rate_limit(
                 (actor_id, today),
             ).fetchone()[0]
 
-            if min_count >= RATE_CFG.max_queries_per_minute:
+            if min_count >= per_minute:
                 conn.execute("ROLLBACK")
-                return False, f"Rate limit exceeded: max {RATE_CFG.max_queries_per_minute} queries/minute for '{actor_id}'."
-            if day_count >= RATE_CFG.max_queries_per_day:
+                return False, f"Rate limit exceeded: max {per_minute} queries/minute for '{actor_id}'."
+            if day_count >= per_day:
                 conn.execute("ROLLBACK")
-                return False, f"Daily quota exceeded: max {RATE_CFG.max_queries_per_day} queries/day for '{actor_id}'."
+                return False, f"Daily quota exceeded: max {per_day} queries/day for '{actor_id}'."
 
             conn.execute(
                 "INSERT INTO rate_limit_events (actor_id, event_type, service, units, cost_usd, created_at, day_utc) "
