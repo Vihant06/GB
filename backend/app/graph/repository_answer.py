@@ -84,8 +84,9 @@ class Passage:
 
 
 def _words(value: str) -> set[str]:
-    value = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", value)
-    tokens = re.findall(r"[a-z0-9]{3,}", value.lower())
+    separated = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", value)
+    joined = re.sub(r"(?<=[a-zA-Z])-(?=[a-zA-Z])", "", value)
+    tokens = re.findall(r"[a-z0-9]{3,}", f"{separated} {joined}".lower())
     return {word for token in tokens for word in (token, token.rstrip("s")) if word not in _STOP}
 
 
@@ -135,6 +136,9 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
         names = set(part.files)
         implementation = {"service", "server", "database", "storage", "auth", "rules", "api", "initialize", "backend"}
         feature_paths = {"page", "route", "screen", "workflow", "dashboard", "controller"}
+        spatial = {"geofence", "geofencing", "geofenced", "geolocation"}
+        if terms & spatial:
+            terms.update(spatial | {"geo", "radius", "coordinates", "gps", "location"})
         def score(item):
             passage, path_words, body_words = item
             relevance = sum(4 / frequency[word] ** 0.4 for word in path_words & terms)
