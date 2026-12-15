@@ -299,9 +299,12 @@ def route_after_rate_limit(
 
 def repository_answer_node(state: RepoMindState):
     snapshot = get_repo_snapshot()
+    question = state["user_query"]
+    context = state.get("conversation_context", "")
+    workflow_facts = workflow_evidence(workflow_query(question, context))
     return answer_from_checkout(
-        snapshot, state["user_query"], state.get("conversation_context", ""),
-        fast_llm or llm, llm or fast_llm,
+        snapshot, question, context, fast_llm or llm, llm or fast_llm,
+        workflow_facts=workflow_facts,
     )
 
 

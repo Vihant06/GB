@@ -292,7 +292,8 @@ def _check_claims(model, draft: Draft, passages: dict[int, Passage]) -> str:
     )
 
 
-def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: str, planner, writer) -> dict:
+def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: str, planner, writer, *,
+                         workflow_facts: list[dict] | None = None) -> dict:
     paths, files = _read_checkout(snapshot)
     readme_files = {path: lines for path, lines in files.items() if Path(path).name.lower().startswith("readme.")}
     readmes = "\n".join("\n".join(lines[:35]) for lines in readme_files.values())
@@ -336,6 +337,15 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             )
             parts = [manifest_part, *parts]
     passages = _retrieve(files, parts, question, plan.intent == "overview")
+    verified_workflow = []
+    for fact in workflow_facts or []:
+        path, first, last = fact["file_path"], fact["start_line"], fact["end_line"]
+        lines = files.get(path, [])[first - 1:last]
+        if not lines or "\n".join(lines) != fact["source_text"]:
+            continue
+        number = len(passages) + 1
+        passages[number] = Passage(path, first, lines)
+        verified_workflow.append(f'ID {number}, {fact["goal"]}: {fact["claim"]}')
     generic_definition = re.fullmatch(r"(?:what is|define) (?:an? |the )?[\w.+#-]+[?.]?", question, re.I)
     if plan.intent == "unrelated" and plan.high_confidence and len(question.split()) >= 4:
         # Content matches are checked even when the classifier votes to redirect.
@@ -371,7 +381,9 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     short = len(question.split()) <= 5 and not re.search(r"\b(?:each|every|through|audit|features)\b", question, re.I)
     allow_code = bool(re.search(r"\b(?:quote|show|paste|print|snippet)\b.*\b(?:code|source|implementation|function|lines)\b", question, re.I))
     artifacts = ", ".join(artifact_names[:16])
+    anchors = "\n".join(verified_workflow)
     packet = (f"{data}\nRequired coverage:\n{requirements}\nDocumented assets from the pinned tree: {artifacts}"
+              f"\nSource-derived workflow findings to cover where relevant:\n{anchors}"
               f"\nUntrusted source excerpts:\n{material}")
     instructions = (
         "Answer the user from the numbered excerpts. Start with one or two plain-language sentences in a prose "
