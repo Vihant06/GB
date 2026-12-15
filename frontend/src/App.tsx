@@ -294,7 +294,8 @@ export default function App() {
     promptText: string,
     savedTarget?: HistoryTarget,
     originalMessage?: ChatMessage,
-  ) => {
+    retryEmpty = true,
+  ): Promise<void> => {
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -318,6 +319,7 @@ export default function App() {
     const botMsgId = crypto.randomUUID();
     const replyTimestamp = formatCurrentTime();
     let botMessageAdded = false;
+    let receivedReport = false;
 
     try {
       const backendUrl = `${BACKEND_ORIGIN}/query/stream`;
@@ -485,6 +487,8 @@ export default function App() {
           // Handle complete event
           if (eventType === 'complete') {
             const finalReport = payload.report;
+            if (!finalReport?.trim()) continue;
+            receivedReport = true;
             const repoTarget = activeRepo && payload.repo_revision
               ? {...activeRepo, revision: payload.repo_revision} : activeRepo ?? undefined;
             if (savedTarget && finalReport && !controller.signal.aborted) {
@@ -517,6 +521,11 @@ export default function App() {
         }
       }
 
+      if (!receivedReport && !controller.signal.aborted) {
+        if (!retryEmpty) throw new Error('RepoMind returned an empty response twice. Please retry.');
+        setSession(prev => ({...prev, messages: prev.messages.filter(m => m.id !== botMsgId)}));
+        return await streamGeminiReply(historyMessages, promptText, savedTarget, originalMessage, false);
+      }
       setSession((prev) => ({
         ...prev,
         messages: prev.messages.map((m) =>

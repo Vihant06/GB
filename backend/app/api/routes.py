@@ -201,7 +201,11 @@ async def _prepare_query(request: QueryRequest, actor_id: str) -> tuple[Reposito
 def _run_graph_sync(initial_state: dict, budget_tracker, snapshot: RepositorySnapshot) -> dict:
     """Run LangGraph synchronously inside an isolated thread with propagated budget context."""
     with request_budget_scope(budget_tracker), repository_scope(snapshot):
-        return repomind_graph.invoke(initial_state)
+        for _ in range(2):
+            result = repomind_graph.invoke(initial_state)
+            if (result.get("final_report") or "").strip():
+                return result
+        raise RuntimeError("Empty response after retry")
 
 
 @router.post("/query", response_model=QueryResponse)
