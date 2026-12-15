@@ -123,6 +123,11 @@ def _conversation_context(query: str, history: list[dict]) -> str:
         recent.append(("User" if role == "user" else "Assistant", excerpt))
     if not any(role == "User" for role, _ in recent):
         return ""
+    if re.search(r"\b(?:each|every) step\b|\b(?:walk|break)\b.{0,30}\bthrough\b", query, re.I):
+        # Procedural follow-ups inherit the nearest question, not earlier
+        # investigations that happen to mention similar steps.
+        latest = max(index for index, item in enumerate(recent) if item[0] == "User")
+        recent = recent[latest:]
     return "\n".join(f"{role}: {text}" for role, text in recent)
 
 

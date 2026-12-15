@@ -339,7 +339,8 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     generic_definition = re.fullmatch(r"(?:what is|define) (?:an? |the )?[\w.+#-]+[?.]?", question, re.I)
     if plan.intent == "unrelated" and plan.high_confidence and len(question.split()) >= 4:
         # Content matches are checked even when the classifier votes to redirect.
-        domain = _words(question) - {"tell", "give", "make", "today", "please", "want", "can", "could", "you", "the", "for", "are", "recipe"}
+        domain = _words(question) - {"tell", "give", "make", "today", "please", "want", "can", "could", "you", "the", "for", "are",
+                                     "latest", "results", "result", "best", "recent", "recipe", "write", "recommend"}
         file_terms = _words(snapshot.name + "\n" + "\n".join(paths) + "\n" + readmes)
         suggestions = [" ".join(item.split()) for item in plan.suggested_questions if item.strip().endswith("?")][:3]
         if not domain & file_terms and len(suggestions) >= 2:
