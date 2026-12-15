@@ -11,6 +11,16 @@ export interface FileAttachment {
   content?: string;
 }
 
+export interface AnswerSource {
+  number: number;
+  path: string;
+  first: number;
+  last: number;
+  purpose: string;
+  snippet: string;
+  url: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'contact';
@@ -23,6 +33,7 @@ export interface ChatMessage {
   progressStep?: string;
   traceLogs?: string[];
   verifiedCitations?: string[];
+  answerSources?: AnswerSource[];
   repoTarget?: RepoTarget;
 }
 

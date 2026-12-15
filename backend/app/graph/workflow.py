@@ -20,6 +20,7 @@ from app.graph.nodes import (
     orchestrator_synthesize_node,
     output_guardrail_node,
     rate_limit_gate_node,
+    repository_answer_node,
     route_after_input_guardrail,
     route_after_rate_limit,
     route_after_review,
@@ -39,6 +40,7 @@ def build_repomind_graph():
 
     workflow.add_node("input_guardrail", input_guardrail_node)
     workflow.add_node("rate_limit_gate", rate_limit_gate_node)
+    workflow.add_node("repository_answer", repository_answer_node)
     workflow.add_node("general_coding", general_coding_node)
     workflow.add_node("file_inventory", file_inventory_node)
     workflow.add_node("orchestrator_plan", orchestrator_plan_node)
@@ -63,12 +65,14 @@ def build_repomind_graph():
         "rate_limit_gate",
         route_after_rate_limit,
         {
+            "repository_answer": "repository_answer",
             "orchestrator_plan": "orchestrator_plan",
             "general_coding": "general_coding",
             "file_inventory": "file_inventory",
             "end": END,
         },
     )
+    workflow.add_edge("repository_answer", END)
     workflow.add_edge("general_coding", "output_guardrail")
     workflow.add_edge("file_inventory", "output_guardrail")
     workflow.add_conditional_edges(

@@ -389,6 +389,7 @@ export function ChatSessionPane({
                       {!isUser && message.text && (
                         <StreamingResponse
                           text={message.text}
+                          sources={message.answerSources}
                           status={message.isStreaming ? 'streaming' : 'done'}
                           actions={!message.isStreaming && !message.isError}
                           speed={40}

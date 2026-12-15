@@ -10,6 +10,7 @@ import {AuthPage, type AuthMode} from './components/AuthPage';
 import {deleteSavedChat, describeHistoryError, listSavedChats, loadSavedMessages, renameSavedChat, saveChatMessage, savedChatRepo, supabase, workspaceAuthHeaders, type HistoryTarget, type SavedChat} from './lib/chatHistory';
 import {INITIAL_CHAT_SESSION} from './data/chatData';
 import {
+  AnswerSource,
   ChatMessage,
   ChatSession,
   RailSection,
@@ -398,6 +399,7 @@ export default function App() {
             stage?: string;
             trace_logs?: string[];
             verified_citations?: string[];
+            answer_sources?: AnswerSource[];
             repo_revision?: string;
             error?: string;
             done?: boolean;
@@ -495,7 +497,7 @@ export default function App() {
               const reply: ChatMessage = {
                 id: botMsgId, sender: 'contact', senderLabel: 'RepoMind',
                 timestamp: replyTimestamp, text: finalReport,
-                verifiedCitations: payload.verified_citations, repoTarget,
+                verifiedCitations: payload.verified_citations, answerSources: payload.answer_sources, repoTarget,
               };
               enqueueHistory(savedTarget, ...(originalMessage ? [originalMessage] : []), reply);
             }
@@ -510,6 +512,7 @@ export default function App() {
                       progressStep: undefined,
                       traceLogs: payload.trace_logs,
                       verifiedCitations: payload.verified_citations,
+                      answerSources: payload.answer_sources,
                       repoTarget: activeRepo && payload.repo_revision
                         ? {...activeRepo, revision: payload.repo_revision}
                         : m.repoTarget,

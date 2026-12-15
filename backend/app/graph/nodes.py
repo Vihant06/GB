@@ -49,6 +49,7 @@ from app.database import (
     query_repo_symbols_fts,
     repository_cache_prefix,
 )
+from app.graph.repository_answer import answer_from_checkout
 from app.graph.workflows import parts, workflow_evidence, workflow_query
 from app.graph.state import (
     EvidenceEvaluation,
@@ -220,7 +221,15 @@ def input_guardrail_node(state: RepoMindState):
 
     sanitized_query, secret_hits = redact_secrets(raw_query)
     context = _conversation_context(sanitized_query, state.get("chat_history", []))
-    route, reason, search_query = classify_query_llm(sanitized_query, context)
+    if state.get("defer_repository_scope") and not (
+        re.search(r"\b(?:official|public)\b.*\b(?:docs|documentation|examples?)\b|\bin general\b|\b(?:starter|starting) (?:snippet|example|code)\b", sanitized_query, re.I)
+        and not re.search(r"\b(?:this|linked|our) (?:repo|repository|project|codebase)\b", sanitized_query, re.I)
+    ):
+        route, reason, search_query = "repo_specific", "Resolve scope against the linked checkout.", ""
+    else:
+        route, reason, search_query = classify_query_llm(sanitized_query, context)
+        if state.get("defer_repository_scope") and route == "off_topic":
+            route, reason, search_query = "repo_specific", "Check relevance against the linked checkout.", ""
     if route == "web_research" and (secret_hits or re.search(r"[\[(]attached file:", raw_query, re.I)):
         route, reason, search_query = "general_coding", "Search skipped for sensitive or attached content.", ""
 
@@ -266,18 +275,29 @@ def rate_limit_gate_node(state: RepoMindState):
 
 def route_after_rate_limit(
     state: RepoMindState,
-) -> Literal["orchestrator_plan", "general_coding", "file_inventory", "end"]:
+) -> Literal["repository_answer", "orchestrator_plan", "general_coding", "file_inventory", "end"]:
     if state.get("final_report"):
         return "end"
     if state.get("plan_reasoning") in {"__ROUTE__:general_coding", "__ROUTE__:web_research"}:
         return "general_coding"
     query = state.get("user_query", "")
+    snapshot = get_repo_snapshot()
+    if state.get("input_decision") and snapshot and snapshot.revision and not _file_inventory_requested(query):
+        return "repository_answer"
     if _file_inventory_requested(query) or (
         state.get("plan_reasoning") == "__ROUTE__:repo_specific"
         and _repo_overview_style(query, state.get("conversation_context", ""))
     ):
         return "file_inventory"
     return "orchestrator_plan"
+
+
+def repository_answer_node(state: RepoMindState):
+    snapshot = get_repo_snapshot()
+    return answer_from_checkout(
+        snapshot, state["user_query"], state.get("conversation_context", ""),
+        fast_llm or llm, llm or fast_llm,
+    )
 
 
 def _file_inventory_requested(query: str) -> bool:
@@ -2041,8 +2061,8 @@ Verified Evidence:
 def output_guardrail_node(state: RepoMindState):
     """Post-synthesis guardrail: redact leaked secrets, strip :L1-L1 / :0-0 placeholders, and verify cited paths."""
     report = state.get("final_report") or ""
-    if not report:
-        return {"trace_logs": ["[Output Guardrail] Empty report; skipped."]}
+    if not report.strip():
+        raise RuntimeError("Answer generation returned an empty report")
 
     cleaned, secret_hits = redact_secrets(report)
     snapshot = get_repo_snapshot()

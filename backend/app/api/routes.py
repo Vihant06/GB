@@ -183,7 +183,10 @@ async def _prepare_query(request: QueryRequest, actor_id: str) -> tuple[Reposito
         return snapshot, None
     with repository_scope(snapshot):
         decision = await anyio.to_thread.run_sync(
-            input_guardrail_node, {"user_query": request.query, "chat_history": request.history[-6:]}
+            input_guardrail_node, {
+                "user_query": request.query, "chat_history": request.history[-6:],
+                "defer_repository_scope": True,
+            }
         )
     if decision.get("plan_reasoning") != "__ROUTE__:repo_specific":
         return snapshot, decision
@@ -201,8 +204,13 @@ async def _prepare_query(request: QueryRequest, actor_id: str) -> tuple[Reposito
 def _run_graph_sync(initial_state: dict, budget_tracker, snapshot: RepositorySnapshot) -> dict:
     """Run LangGraph synchronously inside an isolated thread with propagated budget context."""
     with request_budget_scope(budget_tracker), repository_scope(snapshot):
-        for _ in range(2):
-            result = repomind_graph.invoke(initial_state)
+        for attempt in range(2):
+            try:
+                result = repomind_graph.invoke(initial_state)
+            except RuntimeError:
+                if attempt == 0:
+                    continue
+                raise
             if (result.get("final_report") or "").strip():
                 return result
         raise RuntimeError("Empty response after retry")
@@ -263,6 +271,7 @@ async def execute_query(
             query=request.query,
             repo_revision=snapshot.revision,
             report=report,
+            answer_sources=result.get("answer_sources", []),
             trace_logs=[_sanitize_log(l) for l in result.get("trace_logs", [])],
             usage=usage,
             status=status_val,
@@ -303,14 +312,16 @@ async def stream_query(
             status_msg = "Understanding your question"
             if decision and decision.get("plan_reasoning") == "__ROUTE__:web_research":
                 status_msg = "Searching public sources"
+            stage = "specialist" if snapshot.revision else "init"
             yield _format_sse(
                 "status",
-                {"stage": "init", "message": status_msg, "text": "", "repo_revision": snapshot.revision},
+                {"stage": stage, "message": status_msg, "text": "", "repo_revision": snapshot.revision},
             )
 
             final_report = ""
             collected_logs = []
             verified_citations = []
+            answer_sources = []
             streamed_live_tokens = False
             sse_queue: asyncio.Queue = asyncio.Queue()
             loop = asyncio.get_running_loop()
@@ -325,9 +336,20 @@ async def stream_query(
             async def _produce_graph_events() -> None:
                 try:
                     with repository_scope(snapshot):
-                        async for event in repomind_graph.astream(initial_state, stream_mode="updates"):
-                            await sse_queue.put(("event", event))
-                    await sse_queue.put(("done", None))
+                        for attempt in range(2):
+                            has_report = False
+                            try:
+                                async for event in repomind_graph.astream(initial_state, stream_mode="updates"):
+                                    has_report |= any(bool(output.get("final_report", "").strip()) for output in event.values())
+                                    await sse_queue.put(("event", event))
+                            except RuntimeError:
+                                if attempt == 0 and not has_report:
+                                    continue
+                                raise
+                            if has_report:
+                                await sse_queue.put(("done", None))
+                                return
+                    raise RuntimeError("Empty response after retry")
                 except Exception as exc:
                     await sse_queue.put(("error", exc))
 
@@ -362,7 +384,14 @@ async def stream_query(
                         if logs:
                             collected_logs.extend(logs)
 
-                        if node_output.get("final_report"):
+                        if "answer_sources" in node_output:
+                            answer_sources = node_output["answer_sources"]
+                            verified_citations = [
+                                f"{source['path']}:L{source['first']}-L{source['last']}"
+                                for source in answer_sources
+                            ]
+
+                        if node_output.get("final_report", "").strip():
                             final_report = node_output["final_report"]
 
                         # Yield incremental stage progress
@@ -404,7 +433,7 @@ async def stream_query(
                             )
 
                 # 2. Fallback token stream if no live synthesis tokens were emitted (e.g. guardrail or mock)
-                if final_report and not streamed_live_tokens:
+                if final_report and not streamed_live_tokens and not answer_sources:
                     words = final_report.split(" ")
                     for i, word in enumerate(words):
                         if await req.is_disconnected():
@@ -432,6 +461,7 @@ async def stream_query(
                         "text": "",
                         "trace_logs": [_sanitize_log(l) for l in collected_logs],
                         "verified_citations": verified_citations,
+                        "answer_sources": answer_sources,
                         "repo_revision": snapshot.revision,
                         "usage": usage_dict,
                         "timing_ms": {"total_ms": total_ms, "ttft_ms": ttft_ms},

@@ -105,6 +105,8 @@ class RepoMindState(TypedDict):
     chat_history: NotRequired[list[dict]]
     conversation_context: NotRequired[str]
     public_search_query: NotRequired[str]
+    defer_repository_scope: NotRequired[bool]
+    answer_sources: NotRequired[list[dict]]
     input_decision: NotRequired[dict]
     actor_id: str
     attempt_count: int

@@ -1,5 +1,6 @@
 'use client'
 
+import type { AnswerSource } from '@/src/types/chat'
 import { Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from 'motion/react'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -251,7 +252,7 @@ function Word({ animate, ink, children }: { animate: boolean; ink?: string; chil
     return <span ref={ref}>{children}</span>
 }
 
-type Ctx = { i: number; from: number; ink?: string; caret: React.ReactNode }
+type Ctx = { i: number; from: number; ink?: string; caret: React.ReactNode; sources?: AnswerSource[] }
 
 function renderInline(nodes: Inline[], ctx: Ctx): React.ReactNode[] {
     return nodes.flatMap((node): React.ReactNode[] => {
@@ -281,6 +282,20 @@ function renderInline(nodes: Inline[], ctx: Ctx): React.ReactNode[] {
                     </code>
                 </Word>,
             ]
+        }
+        if (node.type === 'link' && node.href) {
+            const source = ctx.sources?.find((item) => item.url === node.href && node.children.length === 1
+                && node.children[0].type === 'text' && node.children[0].text === String(item.number))
+            if (source) {
+                const lines = source.first === source.last ? `line ${source.first}` : `lines ${source.first}–${source.last}`
+                const label = `${source.path}, ${lines}`
+                return [<a key={`source-${key}`} href={node.href} target="_blank" rel="noopener noreferrer"
+                    aria-label={`Source ${source.number}, ${label}`} title={`${label}
+${source.snippet}`}
+                    className="mx-0.5 inline-flex min-w-5 justify-center rounded-md bg-black/10 px-1 text-xs font-semibold hover:underline focus-visible:outline dark:bg-white/15">
+                    {source.number}
+                </a>]
+            }
         }
         const children = renderInline(node.children, ctx)
         if (node.type === 'strong') {
@@ -429,6 +444,7 @@ function SwapIcon({ on, off, onIcon }: { on: boolean; off: React.ReactNode; onIc
 
 export type StreamingResponseProps = Omit<React.ComponentProps<'div'>, 'children'> & {
     text: string
+    sources?: AnswerSource[]
     status?: StreamingResponseStatus
     speed?: number
     ink?: string
@@ -441,6 +457,7 @@ export type StreamingResponseProps = Omit<React.ComponentProps<'div'>, 'children
 
 function StreamingResponse({
     text,
+    sources,
     status = 'done',
     speed = SPEED,
     ink,
@@ -509,12 +526,13 @@ function StreamingResponse({
         return () => cancelAnimationFrame(frame)
     }, [text, status, streaming, speed, reduced])
 
-    const visible = text.slice(0, shown)
-    const settled = status === 'stopped' || (!streaming && shown >= text.length)
+    const verified = !streaming && Boolean(sources?.length)
+    const visible = verified ? text : text.slice(0, shown)
+    const settled = verified || status === 'stopped' || (!streaming && shown >= text.length)
     const caretTrack = useRef<CaretTrack>(null)
     const caret = !settled ? <Caret key="caret" ink={ink} reduced={reduced} trackRef={caretTrack} /> : null
 
-    const ctx: Ctx = { i: 0, from: reduced ? Infinity : run ? 0 : initialWords, ink, caret }
+    const ctx: Ctx = { i: 0, from: reduced ? Infinity : run ? 0 : initialWords, ink, caret, sources }
     const blocks = parseBlocks(visible)
     const content = blocks.map((block, n) => (
         <React.Fragment key={`b${run}-${n}`}>{renderBlock(block, ctx, n === blocks.length - 1 && !!caret, !streaming)}</React.Fragment>

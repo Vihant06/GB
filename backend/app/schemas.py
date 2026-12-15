@@ -61,10 +61,21 @@ class UsageMetrics(BaseModel):
     total_exa_usd: float = 0.0
 
 
+class AnswerSource(BaseModel):
+    number: int
+    path: str
+    first: int
+    last: int
+    purpose: str
+    snippet: str
+    url: str
+
+
 class QueryResponse(BaseModel):
     query: str
     repo_revision: Optional[str] = None
     report: str
+    answer_sources: List[AnswerSource] = Field(default_factory=list)
     trace_logs: List[str]
     usage: UsageMetrics
     status: Literal["completed", "rate_limited", "blocked", "error"]

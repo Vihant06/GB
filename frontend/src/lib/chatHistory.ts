@@ -86,6 +86,15 @@ export async function listSavedChats(userId: string): Promise<SavedChat[]> {
   return data ?? [];
 }
 
+function isAnswerSource(value: unknown): value is NonNullable<ChatMessage['answerSources']>[number] {
+  if (!value || typeof value !== 'object') return false;
+  const source = value as Partial<NonNullable<ChatMessage['answerSources']>[number]>;
+  return typeof source.number === 'number' && typeof source.path === 'string'
+    && typeof source.first === 'number' && typeof source.last === 'number'
+    && typeof source.snippet === 'string' && typeof source.purpose === 'string'
+    && typeof source.url === 'string' && source.url.startsWith('https://github.com/');
+}
+
 export async function loadSavedMessages(chatId: string, userId: string): Promise<ChatMessage[]> {
   if (!supabase) return [];
   const {data, error} = await supabase.from('messages')
@@ -100,6 +109,8 @@ export async function loadSavedMessages(chatId: string, userId: string): Promise
     timestamp: new Date(row.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
     text: row.text,
     repoTarget: restoreRepo(row.repo_snapshot),
+    answerSources: Array.isArray(row.citations)
+      ? row.citations.filter(isAnswerSource) : [],
     verifiedCitations: Array.isArray(row.citations)
       ? row.citations.filter((citation: unknown): citation is string => typeof citation === 'string') : [],
   }));
@@ -125,7 +136,7 @@ export async function saveChatMessage(target: HistoryTarget, message: ChatMessag
     user_id: target.userId,
     sender: message.sender === 'user' ? 'user' : 'assistant',
     text: message.text,
-    citations: message.verifiedCitations ?? [],
+    citations: message.answerSources?.length ? message.answerSources : message.verifiedCitations ?? [],
     repo_snapshot: restoreRepo(message.repoTarget) ?? null,
   }, {onConflict: 'id', ignoreDuplicates: true});
   if (error) throw error;
