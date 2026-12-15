@@ -287,9 +287,10 @@ function renderInline(nodes: Inline[], ctx: Ctx): React.ReactNode[] {
             const source = ctx.sources?.find((item) => item.url === node.href && node.children.length === 1
                 && node.children[0].type === 'text' && node.children[0].text === String(item.number))
             if (source) {
+                ctx.i += 1
                 const lines = source.first === source.last ? `line ${source.first}` : `lines ${source.first}–${source.last}`
                 const label = `${source.path}, ${lines}`
-                return [<a key={`source-${key}`} href={node.href} target="_blank" rel="noopener noreferrer"
+                return [<a key={`source-${ctx.i}`} href={node.href} target="_blank" rel="noopener noreferrer"
                     aria-label={`Source ${source.number}, ${label}`} title={`${label}
 ${source.snippet}`}
                     className="mx-0.5 inline-flex min-w-5 justify-center rounded-md bg-black/10 px-1 text-xs font-semibold hover:underline focus-visible:outline dark:bg-white/15">
@@ -471,6 +472,7 @@ function StreamingResponse({
 }: StreamingResponseProps) {
     const reduced = !!useReducedMotion()
     const streaming = status === 'streaming'
+    const verified = !streaming && Boolean(sources?.length)
 
     // text that is already there on mount, like history, shows at once without animating
     const [initial] = useState(() => (status === 'streaming' ? 0 : text.length))
@@ -486,7 +488,7 @@ function StreamingResponse({
     const seen = useRef(text.slice(0, initial))
 
     useEffect(() => {
-        if (status === 'stopped') {
+        if (status === 'stopped' || verified) {
             return
         }
         const ends = wordEnds(text, !streaming)
@@ -524,15 +526,14 @@ function StreamingResponse({
         }
         frame = requestAnimationFrame(tick)
         return () => cancelAnimationFrame(frame)
-    }, [text, status, streaming, speed, reduced])
+    }, [text, status, streaming, speed, reduced, verified])
 
-    const verified = !streaming && Boolean(sources?.length)
     const visible = verified ? text : text.slice(0, shown)
     const settled = verified || status === 'stopped' || (!streaming && shown >= text.length)
     const caretTrack = useRef<CaretTrack>(null)
     const caret = !settled ? <Caret key="caret" ink={ink} reduced={reduced} trackRef={caretTrack} /> : null
 
-    const ctx: Ctx = { i: 0, from: reduced ? Infinity : run ? 0 : initialWords, ink, caret, sources }
+    const ctx: Ctx = { i: 0, from: reduced || verified ? Infinity : run ? 0 : initialWords, ink, caret, sources }
     const blocks = parseBlocks(visible)
     const content = blocks.map((block, n) => (
         <React.Fragment key={`b${run}-${n}`}>{renderBlock(block, ctx, n === blocks.length - 1 && !!caret, !streaming)}</React.Fragment>
