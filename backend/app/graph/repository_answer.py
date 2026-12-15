@@ -126,6 +126,7 @@ _CALL_SKIP = set(
 )
 _INTERNAL_PHRASING = (
     re.compile(r"\b(?:in|from|based on)\s+the\s+(?:provided|numbered|retrieved)\s+(?:source\s+)?(?:excerpts|passages)\b[,:\s]*", re.I),
+    re.compile(r"\bthe\s+(?:provided|numbered|retrieved\s+)?(?:excerpts|passages)\s+(?:do\s+not|don't)\s+include\b", re.I),
     re.compile(r"\bthere\s+is\s+no\s+conflict\s+between\s+(?:the\s+)?repository\s+source\s+and\s+(?:the\s+)?boilerplate(?:\s+documentation)?\.?\s*", re.I),
     re.compile(r"\bno\s+conflict\s+between\s+repository\s+source\s+and\s+boilerplate\.?\s*", re.I),
 )
@@ -470,11 +471,14 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             return {"final_report": redact_secrets(report)[0], "trace_logs": [f"[Input Guardrail] Blocked off-topic request: {reason}"]}
 
     domain_words = _words(snapshot.name + "\n" + "\n".join(paths) + "\n" + readmes)
-    software = (bool(explicit_software and plan.intent == "software")
-                or bool(generic_definition and plan.intent != "unrelated" and not _words(question) & domain_words)) and not (
-        len(question.split()) <= 2 or re.search(r"\b(?:it|this|that|here|our|linked)\b", question, re.I)
-    )
-    if software and not _words(question) & domain_words:
+    generic_overlap_stop = {"code", "status", "data", "type", "file", "test", "error", "function", "class", "method", "api", "app", "web", "http", "condition"}
+    specific_q_words = _words(question) - generic_overlap_stop
+    has_repo_deictic = bool(re.search(r"\b(?:it|this|that|here|our|linked|repo|repository|project|codebase)\b", question, re.I))
+    software = (
+        (bool(explicit_software and plan.intent == "software") and not has_repo_deictic)
+        or (bool(generic_definition and plan.intent != "unrelated" and not specific_q_words & domain_words) and not has_repo_deictic)
+    ) and len(question.split()) > 2
+    if software and (plan.intent == "software" or not specific_q_words & domain_words):
         explanation = ""
         for model_candidate in (planner, writer):
             if model_candidate is None:

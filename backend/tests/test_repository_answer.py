@@ -142,13 +142,18 @@ def test_training_question_does_not_quote_unrelated_readme_artifacts():
     assert "documents this artifact" not in payload["final_report"]
 
 
-@pytest.mark.parametrize("prompt", ["What is Flask?", "What is a hash table?", "What is an HTTP status code?"])
+@pytest.mark.parametrize("prompt", [
+    "What is Flask?",
+    "What is a hash table?",
+    "What is an HTTP status code?",
+    "What is a race condition?",
+])
 def test_standalone_software_questions_return_answer_with_retry(prompt):
     snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
     plan = answer.AnswerPlan(intent="software", high_confidence=True, reason="", parts=[], suggested_questions=[])
     explanation = answer.SoftwareExplanation(explanation=f"{prompt} It is a core software concept.")
     with (
-        patch.object(answer, "_read_checkout", return_value=(["src/App.jsx"], {"src/App.jsx": ["// app"]})),
+        patch.object(answer, "_read_checkout", return_value=(["src/App.jsx"], {"src/App.jsx": ["const status = code && condition;"]})),
         patch.object(answer, "_ask", side_effect=[plan, ValueError("Empty"), explanation]),
     ):
         payload = answer.answer_from_checkout(snapshot, prompt, "", object(), object())
