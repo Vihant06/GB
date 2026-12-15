@@ -347,6 +347,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         passages[number] = Passage(path, first, lines)
         verified_workflow.append(f'ID {number}, {fact["goal"]}: {fact["claim"]}')
     generic_definition = re.fullmatch(r"(?:what is|define) (?:an? |the )?[\w.+#-]+[?.]?", question, re.I)
+    explicit_software = re.search(r"^(?:what (?:is|are)|define|explain the concept of)\b|\bin general\b", question, re.I)
     if plan.intent == "unrelated" and plan.high_confidence and len(question.split()) >= 4:
         # Content matches are checked even when the classifier votes to redirect.
         domain = _words(question) - {"tell", "give", "make", "today", "please", "want", "can", "could", "you", "the", "for", "are",
@@ -360,7 +361,8 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             return {"final_report": redact_secrets(report)[0], "trace_logs": [f"[Input Guardrail] Blocked off-topic request: {reason}"]}
 
     domain_words = _words(snapshot.name + "\n" + "\n".join(paths) + "\n" + readmes)
-    software = (plan.intent == "software" or bool(generic_definition and plan.intent != "unrelated" and not _words(question) & domain_words)) and not (
+    software = (bool(explicit_software and plan.intent == "software")
+                or bool(generic_definition and plan.intent != "unrelated" and not _words(question) & domain_words)) and not (
         len(question.split()) <= 2 or re.search(r"\b(?:it|this|that|here|our|linked)\b", question, re.I)
     )
     if software and not _words(question) & domain_words:
