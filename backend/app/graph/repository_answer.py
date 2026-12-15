@@ -319,16 +319,20 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
 
     parts = plan.parts[:8]
     artifact_names = []
-    if re.search(r"\b(?:files?|checkpoint|weights?|artifacts?|load(?:s|ed|ing)?|bundles?)\b", question, re.I):
+    asset_evidence = []
+    if re.search(r"\b(?:checkpoint|weights?|artifacts?|load(?:s|ed|ing)?|bundles?)\b", question, re.I):
         # The tree can name binary assets, while text references establish their
         # roles and give the answer a citable source for the filenames.
         for path in paths:
             suffix = Path(path).suffix.lower()
             if suffix and suffix not in _TEXT and not path.startswith("."):
                 stem = Path(path).stem
-                if any(re.search(rf"(?<![\w.]){re.escape(stem + suffix)}(?![\w.])", line, re.I)
-                       for lines in readme_files.values() for line in lines):
+                hit = next(((doc, number, line) for doc, lines in readme_files.items()
+                            for number, line in enumerate(lines, 1)
+                            if re.search(rf"(?<![\w.]){re.escape(stem + suffix)}(?![\w.])", line, re.I)), None)
+                if hit:
                     artifact_names.append(path)
+                    asset_evidence.append((path, hit))
         if artifact_names:
             manifest_part = SearchPart(
                 requirement="Identify checked-in assets and distinguish their documented roles from loading conditions.",
@@ -442,6 +446,25 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                     feedback = "\nPrevious audit findings to address:\n" + redact_secrets(remaining)[0][:1000]
                     continue
                 audited = revised
+            if asset_evidence and not software:
+                # An audit may shorten the narrative. Preserve literal provenance
+                # from the tracked docs when the question calls for artifacts.
+                documented = "\n".join(statement.text for statement in audited.statements)
+                supplemental = []
+                for asset, (path, number, line) in asset_evidence[:3]:
+                    if Path(asset).name.lower() in documented.lower():
+                        continue
+                    passage_id = len(passages) + 1
+                    passages[passage_id] = Passage(path, number, [line])
+                    quotation = re.sub(r"^\s*(?:[-*+]\s+|\d+\.\s+)", "", line).strip()
+                    supplemental.append(Statement(
+                        text=f"The repository documents this artifact: “{quotation}”",
+                        kind="prose",
+                        references=[EvidenceRef(passage=passage_id, first=number, last=number,
+                                                purpose="Documented artifact and its stated role", path=path)],
+                    ))
+                if supplemental:
+                    audited = Draft(statements=[*audited.statements[:12 - len(supplemental)], *supplemental])
             return {**_render(snapshot, audited, passages),
                     "trace_logs": [f"[Repository Answer] Retrieved {len(passages)} passages and audited the final claims."]}
         except Exception as exc:
