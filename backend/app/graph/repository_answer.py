@@ -290,7 +290,8 @@ def _check_claims(model, draft: Draft, passages: dict[int, Passage]) -> str:
 
 def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: str, planner, writer) -> dict:
     paths, files = _read_checkout(snapshot)
-    readmes = "\n".join("\n".join(lines[:35]) for path, lines in files.items() if path.lower().startswith("readme."))
+    readme_files = {path: lines for path, lines in files.items() if Path(path).name.lower().startswith("readme.")}
+    readmes = "\n".join("\n".join(lines[:35]) for lines in readme_files.values())
     # Prefer the current question in retrieval. Use previous turns to resolve
     # references and task continuity, never as source evidence.
     data = f"Repository {snapshot.name} at {snapshot.revision}\nCurrent question: {question}\nRecent turns: {context}"
@@ -320,15 +321,16 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             suffix = Path(path).suffix.lower()
             if suffix and suffix not in _TEXT and not path.startswith("."):
                 stem = Path(path).stem
-                if re.search(rf"(?<![\w.]){re.escape(stem + suffix)}(?![\w.])", readmes, re.I):
+                if any(re.search(rf"(?<![\w.]){re.escape(stem + suffix)}(?![\w.])", line, re.I)
+                       for lines in readme_files.values() for line in lines):
                     artifact_names.append(path)
         if artifact_names:
             manifest_part = SearchPart(
                 requirement="Identify checked-in assets and distinguish their documented roles from loading conditions.",
                 keywords=[Path(path).name for path in artifact_names[:16]],
-                files=[path for path in files if path.lower().startswith("readme.")],
+                files=list(readme_files),
             )
-            parts = [*parts, manifest_part]
+            parts = [manifest_part, *parts]
     passages = _retrieve(files, parts, question, plan.intent == "overview")
     generic_definition = re.fullmatch(r"(?:what is|define) (?:an? |the )?[\w.+#-]+[?.]?", question, re.I)
     if plan.intent == "unrelated" and plan.high_confidence and len(question.split()) >= 4:
