@@ -37,12 +37,20 @@ _SECRET_PATTERNS = [
         re.compile(r"\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{16,}\b"),
         "[REDACTED_GITHUB_TOKEN]",
     ),
+    (re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_API_KEY]"),
+    (re.compile(r"\b1:\d{6,}:(?:web|android|ios):[0-9A-Za-z]+\b"), "[REDACTED_APP_ID]"),
     (re.compile(r"\b(?:sk-|fc-|exa-)[A-Za-z0-9_-]{12,}\b"), "[REDACTED_API_KEY]"),
     (
         re.compile(
-            r"(?i)\b(?:api_key|secret_key|password|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-.]{12,}['\"]?"
+            r"(?i)\b(?:api_?key|secret_?key|access_?token|auth_?token|client_?secret|private_?key|password|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-.:/]{12,}['\"]?"
         ),
         "[REDACTED_CREDENTIAL]",
+    ),
+    (
+        re.compile(
+            r"(?i)\b(?:app_?id|messaging_?sender_?id|measurement_?id)\s*[:=]\s*['\"]?[A-Za-z0-9_\-.:]{8,}['\"]?"
+        ),
+        "[REDACTED_APP_ID]",
     ),
 ]
 

@@ -97,3 +97,96 @@ def test_empty_response_is_retried_and_only_audited_text_is_rendered(feature):
     assert feature.lines[-1] in ask.call_args.args[-1]
     assert "compares distance" in payload["final_report"]
     assert "draft claims" not in payload["final_report"]
+
+
+def test_features_question_on_firebase_repo_never_injects_weights_or_artifacts():
+    snapshot = RepositorySnapshot("owner/attendance", Path("."), "a" * 40)
+    files = {
+        "README.md": ["Attendance app", "Weights: model.safetensors"],
+        "src/App.jsx": ["export default function App() { return <Attendance />; }"],
+        "firestore.rules": ["match /sessions/{id} { allow read: if request.auth != null; }"],
+    }
+    paths = [*files.keys(), "model.safetensors"]
+    plan = answer.AnswerPlan(intent="overview", high_confidence=True, reason="", parts=[], suggested_questions=[])
+    drafted = answer.Draft(statements=[statement("The app manages attendance.", binding(1, 1, 1))])
+    accepted = answer.ClaimAudit(checks=[answer.ClaimCheck(statement=1, supported=True, reason="Supported")])
+    with (
+        patch.object(answer, "_read_checkout", return_value=(paths, files)),
+        patch.object(answer, "_ask", side_effect=[plan, drafted, drafted, accepted]) as ask,
+    ):
+        payload = answer.answer_from_checkout(snapshot, "features?", "", None, None)
+    assert "model.safetensors" not in payload["final_report"]
+    assert "weights" not in payload["final_report"].lower()
+    writer_instructions = ask.call_args_list[1].args[2]
+    assert "learned weights" not in writer_instructions.lower()
+
+
+def test_training_question_does_not_quote_unrelated_readme_artifacts():
+    snapshot = RepositorySnapshot("owner/sentiment", Path("."), "a" * 40)
+    files = {
+        "README.md": ["Model weights are stored in model.safetensors via Git LFS."],
+        "src/train.py": ["def train_model():", "    trainer.save_model('best')"],
+    }
+    paths = [*files.keys(), "model.safetensors"]
+    plan = answer.AnswerPlan(intent="repo", high_confidence=True, reason="", parts=[], suggested_questions=[])
+    drafted = answer.Draft(statements=[statement("Training saves the best model.", binding(1, 1, 2))])
+    accepted = answer.ClaimAudit(checks=[answer.ClaimCheck(statement=1, supported=True, reason="Supported")])
+    with (
+        patch.object(answer, "_read_checkout", return_value=(paths, files)),
+        patch.object(answer, "_ask", side_effect=[plan, drafted, drafted, accepted]),
+    ):
+        payload = answer.answer_from_checkout(
+            snapshot, "How does training work, and how is the best checkpoint selected?", "", None, None
+        )
+    assert "Git LFS" not in payload["final_report"]
+    assert "documents this artifact" not in payload["final_report"]
+
+
+@pytest.mark.parametrize("prompt", ["What is Flask?", "What is a hash table?", "What is an HTTP status code?"])
+def test_standalone_software_questions_return_answer_with_retry(prompt):
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+    plan = answer.AnswerPlan(intent="software", high_confidence=True, reason="", parts=[], suggested_questions=[])
+    explanation = answer.SoftwareExplanation(explanation=f"{prompt} It is a core software concept.")
+    with (
+        patch.object(answer, "_read_checkout", return_value=(["src/App.jsx"], {"src/App.jsx": ["// app"]})),
+        patch.object(answer, "_ask", side_effect=[plan, ValueError("Empty"), explanation]),
+    ):
+        payload = answer.answer_from_checkout(snapshot, prompt, "", object(), object())
+    assert payload["final_report"].strip()
+    assert not payload.get("answer_sources")
+
+
+def test_citations_cap_narrow_range_and_strip_internal_phrasing():
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+    lines = [f"line {i}" for i in range(1, 70)]
+    passage = answer.Passage("src/App.jsx", 1, lines)
+    broad = answer.Draft(statements=[statement("Too broad.", binding(1, 1, 60))])
+    with pytest.raises(ValueError, match="too broad"):
+        answer._validate(broad, {1: passage}, software=False)
+    gen_cited = answer.Draft(statements=[statement("General claim.", binding(1, 1, 2), kind="general")])
+    with pytest.raises(ValueError, match="General-knowledge"):
+        answer._validate(gen_cited, {1: passage}, software=True)
+    many_refs = [binding(1, i, i) for i in range(1, 6)]
+    drafted = answer.Draft(statements=[statement("In the provided excerpts, the app renders.", *many_refs)])
+    payload = answer._render(snapshot, drafted, {1: passage})
+    body, _ = payload["final_report"].split("### Sources")
+    assert len(re.findall(r"\[\d+\]\(", body)) == 3
+    assert "provided excerpts" not in body.lower()
+
+
+def test_retrieve_follows_cross_file_calls_and_prioritizes_rules_and_save_step():
+    files = {
+        "package.json": ['{"name": "app"}'],
+        "src/App.jsx": ["export default function App() {}"],
+        "firestore.rules": ["match /sessions/{id} { allow read: if true; }"],
+        "src/train.py": ["from preprocess import create_dataloaders", "loaders = create_dataloaders()", "trainer.save_model()"],
+        "src/preprocess.py": ["def create_dataloaders():", "    return []"],
+    }
+    retrieved = answer._retrieve(files, [], "How does training work and save the best checkpoint?", False)
+    paths = [p.path for p in retrieved.values()]
+    assert "src/train.py" in paths
+    assert "src/preprocess.py" in paths
+    key_files = answer._retrieve(files, [], "which files matter", True)
+    key_paths = [p.path for p in key_files.values()]
+    assert key_paths.index("src/App.jsx") < key_paths.index("package.json")
+    assert key_paths.index("firestore.rules") < key_paths.index("package.json")

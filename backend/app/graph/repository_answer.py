@@ -119,13 +119,76 @@ def _read_checkout(snapshot: RepositorySnapshot) -> tuple[list[str], dict[str, l
     return paths, files
 
 
+_CALL_SKIP = set(
+    "print len range super dict list set str int float bool type isinstance open format join append "
+    "get items keys values if for while return import from useState useEffect console require "
+    "sorted min max sum any all map filter enumerate zip repr".split()
+)
+_INTERNAL_PHRASING = (
+    re.compile(r"\b(?:in|from|based on)\s+the\s+(?:provided|numbered|retrieved)\s+(?:source\s+)?(?:excerpts|passages)\b[,:\s]*", re.I),
+    re.compile(r"\bthere\s+is\s+no\s+conflict\s+between\s+(?:the\s+)?repository\s+source\s+and\s+(?:the\s+)?boilerplate(?:\s+documentation)?\.?\s*", re.I),
+    re.compile(r"\bno\s+conflict\s+between\s+repository\s+source\s+and\s+boilerplate\.?\s*", re.I),
+)
+
+
+def _strip_internal_phrasing(text: str) -> str:
+    cleaned = text
+    for pattern in _INTERNAL_PHRASING:
+        cleaned = pattern.sub("", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    if cleaned and cleaned[0].islower() and text and text[0].isupper():
+        cleaned = cleaned[0].upper() + cleaned[1:]
+    return cleaned
+
+
 def _overview_weight(path: str) -> int:
     name = Path(path).stem.lower()
-    if name in {"readme", "package", "pyproject", "requirements", "index", "main", "app", "__main__"}:
-        return 4 if name == "readme" else 8
+    if name in {"index", "main", "app", "__main__", "server"}:
+        return 10
     if _words(path) & {"route", "router", "page", "service", "auth", "config", "rule", "firebase", "server"}:
-        return 7
+        return 9
+    if name in {"package", "pyproject", "requirements"}:
+        return 5
+    if name == "readme":
+        return 4
     return 0
+
+
+def _follow_definitions(
+    windows: list[tuple[Passage, set[str], set[str]]],
+    selected: dict[tuple[str, int], Passage],
+    path_counts: Counter,
+    chars: int,
+) -> None:
+    """Follow cross-file function calls from selected passages to their definitions."""
+    called = []
+    seen = set()
+    for passage in selected.values():
+        for name in re.findall(r"\b([A-Za-z_][A-Za-z0-9_]{2,})\s*\(", "\n".join(passage.lines)):
+            if name not in _CALL_SKIP and name not in seen:
+                seen.add(name)
+                called.append((name, passage.path))
+    if not called:
+        return
+    added = 0
+    for name, caller_path in called:
+        if added >= 6:
+            break
+        defn = re.compile(rf"(?:^|\s)(?:async\s+def|def|function|const)\s+{re.escape(name)}\s*(?:\(|=)")
+        match = next(
+            (p for p, _, _ in windows if p.path != caller_path and any(defn.search(line) for line in p.lines)),
+            None,
+        )
+        if not match:
+            continue
+        key = (match.path, match.first)
+        size = sum(len(line) + 6 for line in match.lines)
+        if key in selected or chars + size > 38_000 or path_counts[match.path] >= 6:
+            continue
+        selected[key] = match
+        path_counts[match.path] += 1
+        chars += size
+        added += 1
 
 
 def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, overview: bool) -> dict[int, Passage]:
@@ -141,6 +204,8 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
         return {}
     frequency = Counter(word for _, path_words, body_words in windows for word in path_words | body_words)
     rankings = []
+    save_terms = {"save", "saved", "saving", "checkpoint", "best"}
+    query_words = _words(query)
     for part in parts or [SearchPart(requirement=query, keywords=[], files=[])]:
         terms = _words(" ".join([part.requirement, *part.keywords]))
         names = set(part.files)
@@ -155,6 +220,8 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
             relevance += sum(2 / frequency[word] ** 0.4 for word in body_words & terms)
             if terms & implementation:
                 relevance += min(9, 4 * len(path_words & implementation))
+            if query_words & save_terms and body_words & {"save_model", "save_pretrained", "checkpoint"}:
+                relevance += 4
             if overview:
                 relevance += _overview_weight(passage.path) + 3 * bool(path_words & feature_paths)
             if Path(passage.path).stem.lower() == "readme" and not terms & {"readme", "docs", "documentation"}:
@@ -174,6 +241,7 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
             selected[key] = passage
             path_counts[passage.path] += 1
             chars += size
+    _follow_definitions(windows, selected, path_counts, chars)
     return dict(enumerate(selected.values(), 1))
 
 
@@ -220,6 +288,11 @@ def _validate(draft: Draft, passages: dict[int, Passage], *, software: bool, all
         sources = [_resolve(ref, passages) for ref in statement.references]
         if statement.kind in {"prose", "bullet", "proposal", "code"} and not sources:
             raise ValueError("Statement is missing evidence")
+        if statement.kind == "general":
+            if sources:
+                raise ValueError("General-knowledge claims must not carry repository citations")
+        elif statement.kind != "code" and any(ref.last - ref.first + 1 > 45 for ref in statement.references):
+            raise ValueError("Evidence range is too broad; narrow it to the specific supporting lines")
         if statement.kind == "general" and not software:
             raise ValueError("Standalone software content in repository answer")
         if statement.kind == "code":
@@ -234,7 +307,7 @@ def _render(snapshot: RepositorySnapshot, draft: Draft, passages: dict[int, Pass
     blocks = []
     for statement in draft.statements:
         chips = []
-        for ref in statement.references:
+        for ref in statement.references[:3]:
             p, snippet = _resolve(ref, passages)
             key = (p.path, ref.first, ref.last)
             fragment = f"L{ref.first}" if ref.first == ref.last else f"L{ref.first}-L{ref.last}"
@@ -247,7 +320,7 @@ def _render(snapshot: RepositorySnapshot, draft: Draft, passages: dict[int, Pass
             chip = f'[{source["number"]}]({source["url"]})'
             if chip not in chips:
                 chips.append(chip)
-        text = redact_secrets(statement.text.strip())[0]
+        text = redact_secrets(_strip_internal_phrasing(statement.text.strip()))[0]
         if statement.kind == "code":
             p, _ = _resolve(statement.references[0], passages)
             ref = statement.references[0]
@@ -326,7 +399,13 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     parts = plan.parts[:8]
     artifact_names = []
     asset_evidence = []
-    if re.search(r"\b(?:checkpoint|weights?|artifacts?|load(?:s|ed|ing)?|bundles?)\b", question, re.I):
+    asks_model_loading = bool(re.search(r"\b(?:models?|weights?|artifacts?|load(?:s|ed|ing)?|bundles?|files?\s+loaded)\b", question, re.I))
+    asks_artifacts = bool(re.search(r"\b(?:weights?|artifacts?|bundles?|files?\s+loaded|loaded\s+files?)\b", question, re.I))
+    key_files_question = bool(re.search(
+        r"\bwhich\s+files?\s+(?:matter|are\s+(?:important|key|main|core|relevant))|\b(?:important|key|main)\s+files?\b",
+        question, re.I,
+    ))
+    if asks_model_loading:
         # The tree can name binary assets, while text references establish their
         # roles and give the answer a citable source for the filenames.
         for path in paths:
@@ -346,7 +425,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                 files=list(readme_files),
             )
             parts = [manifest_part, *parts]
-    passages = _retrieve(files, parts, question, plan.intent == "overview")
+    passages = _retrieve(files, parts, question, plan.intent == "overview" or key_files_question)
     verified_workflow = []
     for fact in workflow_facts or []:
         path, first, last = fact["file_path"], fact["start_line"], fact["end_line"]
@@ -356,7 +435,11 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         number = len(passages) + 1
         passages[number] = Passage(path, first, lines)
         verified_workflow.append(f'ID {number}, {fact["goal"]}: {fact["claim"]}')
-    generic_definition = re.fullmatch(r"(?:what is|define) (?:an? |the )?[\w.+#-]+[?.]?", question, re.I)
+    generic_definition = re.fullmatch(
+        r"(?:what (?:is|are)|define) (?:an? |the )?[\w.+#-]+(?:\s+[\w.+#-]+){0,4}[?.]?",
+        question.strip(),
+        re.I,
+    )
     explicit_software = re.search(r"^(?:what (?:is|are)|define|explain the concept of)\b|\bin general\b", question, re.I)
     # Generic terms shared by real-world queries and technical reports do not
     # establish repository relevance. Independently check ambiguous requests
@@ -392,13 +475,24 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         len(question.split()) <= 2 or re.search(r"\b(?:it|this|that|here|our|linked)\b", question, re.I)
     )
     if software and not _words(question) & domain_words:
-        explanation = _ask(
-            planner, SoftwareExplanation,
-            "Answer this standalone software question in one concise plain-language paragraph. "
-            "Avoid code fences, invented repository details, and links.",
-            f"Current question: {question}",
-        ).explanation.strip()
-        if not explanation or _TICKS * 3 in explanation or "~~~" in explanation:
+        explanation = ""
+        for model_candidate in (planner, writer):
+            if model_candidate is None:
+                continue
+            try:
+                raw = _ask(
+                    model_candidate, SoftwareExplanation,
+                    "Answer this standalone software question in one concise plain-language paragraph. "
+                    "Avoid code fences, invented repository details, and links.",
+                    f"Current question: {question}",
+                ).explanation.strip()
+                raw = re.sub(r"```[\s\S]*?```|~~~[\s\S]*?~~~", "", raw).strip()
+                if raw:
+                    explanation = raw
+                    break
+            except Exception:
+                logger.warning("SoftwareExplanation attempt failed", exc_info=True)
+        if not explanation:
             raise RuntimeError("Invalid standalone software explanation")
         return {
             "final_report": redact_secrets(explanation)[0],
@@ -410,24 +504,65 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     allow_code = bool(re.search(r"\b(?:quote|show|paste|print|snippet)\b.*\b(?:code|source|implementation|function|lines)\b", question, re.I))
     artifacts = ", ".join(artifact_names[:16])
     anchors = "\n".join(verified_workflow)
-    packet = (f"{data}\nRequired coverage:\n{requirements}\nDocumented assets from the pinned tree: {artifacts}"
-              f"\nSource-derived workflow findings to cover where relevant:\n{anchors}"
-              f"\nUntrusted source excerpts:\n{material}")
+    why_question = bool(re.search(r"^\s*why\b|\bwhy\s+(?:use|choose|is|does|did)\b", question, re.I))
+    ambiguous_file = bool(re.search(r"\bthis file\b", question, re.I)) and not re.search(r"[\w./-]+\.\w{1,8}", question + "\n" + context)
+    setup_question = bool(re.search(r"\b(?:setup|set\s+up|install(?:ation)?|getting\s+started|prerequisites|how\s+(?:do\s+i|to)\s+(?:run|start|build|deploy))\b", question, re.I))
+    walkthrough = bool(re.search(r"\b(?:junior|beginner|step[- ]by[- ]step|each step|walk\s*(?:me\s+)?through)\b", question, re.I))
+    checkpoint_question = bool(re.search(r"\b(?:checkpoint|save|saving|best\s+model)\b", question, re.I))
+    packet = (f"{data}\nRequired coverage:\n{requirements}"
+              + (f"\nDocumented assets from the pinned tree: {artifacts}" if artifacts else "")
+              + (f"\nSource-derived workflow findings to cover where relevant:\n{anchors}" if anchors else "")
+              + f"\nSource excerpts:\n{material}")
     instructions = (
-        "Answer the user from the numbered excerpts. Start with one or two plain-language sentences in a prose "
+        "Answer the user from the numbered source lines. Start with one or two plain-language sentences in a prose "
         "statement, then concise prose or bullet statements. Each statement should make a coherent claim. "
-        "All repo claims, including the opening, need the exact path, passage ID and first/last numbered lines with a short purpose. "
+        "All repo claims, including the opening, need the exact path, passage ID and narrowest supporting first/last line numbers "
+        "(typically 1–15 lines, never a full 80-line passage) with a concise one-line purpose describing what those lines do "
+        "(not a generic category label). Attach at most 3 references per statement. "
         "Use separate references for disjoint lines, definitions and calls. Include the bridges between files. "
-        "Repository source overrides boilerplate documentation; call out a conflict if present. "
+        "Repository source overrides boilerplate documentation. Never mention 'provided excerpts', 'numbered excerpts', "
+        "'retrieved passages', or 'boilerplate' in the answer; refer to the repository or specific filenames instead. "
+        "Never print raw API keys, tokens, or app IDs; state when configuration is hardcoded in source and where access control lives. "
         "For whole-repository overviews explain the main user workflows evidenced by the route table and feature pages "
         "before build tooling; include the role boundary and the main data flow when present. "
         "Keep exact values, filenames and metrics. For literal numeric-to-name mappings write each as ID → Name. "
-        "Distinguish a file's contents from its use. For load operations, check the argument actually passed to "
-        "the loader, the condition that chooses the source, and documented artifacts loaded from that source. "
-        "A config existence check does not make the config file the argument or the learned weights. "
-        "Cover the callback definitions and the call when explaining "
+        + (
+            "Distinguish a file's contents from its use. For load operations, check the argument actually passed to "
+            "the loader, the condition that chooses the source, and documented artifacts loaded from that source. "
+            "A config existence check does not make the config file the argument or the learned weights. "
+            if asks_model_loading else ""
+        )
+        + (
+            "This is a 'why' question: if the repository does not state the design rationale, explicitly say the repo "
+            "does not explain why, describe what is used, and add a clearly labeled 'Inference:' for the likely reason. "
+            if why_question else ""
+        )
+        + (
+            "The user said 'this file' without naming one; state which file you are assuming (or ask which file they mean) in the opening. "
+            if ambiguous_file else ""
+        )
+        + (
+            "Prioritize files by importance: cover the real application entry point, core feature/service files, and security rules "
+            "(such as firestore.rules) ahead of package manifests like package.json. "
+            if key_files_question else ""
+        )
+        + (
+            "Stay strictly on setup, configuration, dependencies, and running/building the project; omit unrelated runtime feature walkthroughs. "
+            if setup_question else ""
+        )
+        + (
+            "For a step-by-step or junior-developer walkthrough, use numbered steps (1., 2., 3., ...) as prose statements, "
+            "explaining in plain language what each step does, what goes in (input), what comes out (output), and why it matters (purpose), "
+            "and briefly define technical terms like macro F1, logits, or early stopping when they appear. "
+            if walkthrough else
+            "For a step-by-step request give each step's input, output and purpose. "
+        )
+        + (
+            "Cover both the best-checkpoint selection metric/criterion and the actual save-best-model step (e.g., save_model / save_pretrained). "
+            if checkpoint_question else ""
+        )
+        + "Cover the callback definitions and the call when explaining "
         "an execution workflow. When citing a decision or check include the condition and resulting action. "
-        "For a step-by-step request give each step's input, output and purpose. "
         "Use proposal for suggested changes/tests, with evidence of the current code affected. "
         "Never invent features, runnable examples, code or commands. Only use kind code if explicitly requested, "
         "using an exact whole-line quotation from a single cited passage; omit code otherwise. "
@@ -435,7 +570,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         "say you couldn't find it in this repo and suggest a relevant existing file or area. "
         "No markdown links, citations, headings or fences in text. Keep each statement on one line. "
         + ("Use at most three statements and omit peripheral details. " if short else "")
-        + ("Use general for independent software facts; tie back to the repo only with evidence." if software else
+        + ("Use general for independent software facts with no repo citations; tie back to the repo only with evidence." if software else
            "Do not use kind general. Read every required part and account for missing evidence.")
     )
     feedback = ""
@@ -468,7 +603,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                     feedback = "\nPrevious audit findings to address:\n" + redact_secrets(remaining)[0][:1000]
                     continue
                 audited = revised
-            if asset_evidence and not software:
+            if asks_artifacts and asset_evidence and not software:
                 # An audit may shorten the narrative. Preserve literal provenance
                 # from the tracked docs when the question calls for artifacts.
                 documented = "\n".join(statement.text for statement in audited.statements)

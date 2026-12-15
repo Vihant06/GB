@@ -610,8 +610,16 @@ def general_coding_node(state: RepoMindState):
         + (" The app adds the official link. Skip any standalone sentence or section announcing its URL."
            if official_only else "")
     ))
-    response = model.invoke([system, HumanMessage(content=_with_context(query, context) + web_context)])
-    content = re.sub(r"<think>.*?</think>", "", getattr(response, "content", "") or "", flags=re.DOTALL).strip()
+    content = ""
+    for candidate_model in (model, llm):
+        if candidate_model is None:
+            continue
+        response = candidate_model.invoke([system, HumanMessage(content=_with_context(query, context) + web_context)])
+        content = re.sub(r"<think>.*?</think>", "", getattr(response, "content", "") or "", flags=re.DOTALL).strip()
+        if content:
+            break
+    if not content:
+        raise RuntimeError("General coding model returned an empty response")
     if official_only:
         content = re.sub(
             r"(?im)^(?:the )?official [^\n]*?(?:https?://|\[web:)[^\n]*\n?",

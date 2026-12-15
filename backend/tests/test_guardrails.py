@@ -31,6 +31,16 @@ def test_secret_redaction():
     assert "sk-" not in redacted
 
 
+def test_firebase_secret_redaction():
+    text = 'apiKey: "AIzaSyDummyFirebaseKey1234567890", appId: "1:1234567890:web:abc123def456"'
+    redacted, count = redact_secrets(text)
+    assert count >= 2
+    assert "AIzaSy" not in redacted
+    assert "1:1234567890:web:abc123def456" not in redacted
+    assert "[REDACTED_API_KEY]" in redacted
+    assert "[REDACTED_APP_ID]" in redacted
+
+
 def test_ssrf_url_validation():
     # Loopback and private
     valid, _ = validate_external_url("http://localhost:8000")
