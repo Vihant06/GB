@@ -69,6 +69,10 @@ class ClaimAudit(BaseModel):
     checks: list[ClaimCheck]
 
 
+class SoftwareExplanation(BaseModel):
+    explanation: str = Field(min_length=1, max_length=2000)
+
+
 @dataclass(frozen=True)
 class Passage:
     path: str
@@ -348,6 +352,19 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     software = (plan.intent == "software" or bool(generic_definition and plan.intent != "unrelated" and not _words(question) & domain_words)) and not (
         len(question.split()) <= 2 or re.search(r"\b(?:it|this|that|here|our|linked)\b", question, re.I)
     )
+    if software and not _words(question) & domain_words:
+        explanation = _ask(
+            planner, SoftwareExplanation,
+            "Answer this standalone software question in one concise plain-language paragraph. "
+            "Avoid code fences, invented repository details, and links.",
+            f"Current question: {question}",
+        ).explanation.strip()
+        if not explanation or _TICKS * 3 in explanation or "~~~" in explanation:
+            raise RuntimeError("Invalid standalone software explanation")
+        return {
+            "final_report": redact_secrets(explanation)[0],
+            "trace_logs": ["[Repository Answer] Answered a standalone software question."],
+        }
     material = "\n\n".join(f"ID {key} | {p.path} | lines {p.first}–{p.last}\n{p.numbered()}" for key, p in passages.items())
     requirements = "\n".join(part.requirement for part in parts)
     short = len(question.split()) <= 5 and not re.search(r"\b(?:each|every|through|audit|features)\b", question, re.I)
