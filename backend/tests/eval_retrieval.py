@@ -38,6 +38,8 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 REPOS = {
+    "packaging": ("pypa/packaging", "6d717f61c220a9369ecfeb03a18e9d05d88ef8d0"),
+    "its": ("pallets/itsdangerous", "672971d66a2ef9f85151e53283113f33d642dabd"),
     "requests": ("psf/requests", "76dfda3dbbe33933fa68700320ad889a3b97aa6a"),
     "express": ("expressjs/express", "43fca52d28a422c8be48fd489cbd4f2d6152bab6"),
     "regional": ("Vihant06/regional-sentiment", "60493ad012e07bfefb6ceba2efd24c07c0867667"),
@@ -71,6 +73,24 @@ def A(file, start, end, check, name="", pattern=""):
 
 
 CASES: list[Case] = [
+    Case("pkg-A", "packaging", 'Trace SpecifierSet.filter prerelease handling for >=1.0 on [1.1a1] and [1.1a1, 1.0] under default, explicit False, explicit True. Show where version parsing, per-specifier matching and the set-level decision happen. Cite exact lines and flag differences from contains().', "tune", [
+        A("src/packaging/specifiers.py", 1444, 1527, "def filter", "filter"),
+        A("src/packaging/specifiers.py", 1347, 1426, "def contains", "contains"),
+        A("src/packaging/_ranges.py", 534, 605, "filter_by_ranges")]),
+    Case("pkg-B", "packaging", "Trace Marker.evaluate for python_full_version='1.1a1' against >= '1.0' into the specifier code; say which prerelease policy is used; separate what tests cover from what you infer.", "tune", [
+        A("src/packaging/markers.py", 656, 712, "def evaluate", "evaluate"),
+        A("src/packaging/markers.py", 368, 416, "_evaluate_markers"),
+        A("src/packaging/markers.py", 307, 321, "_eval_op"),
+        A("src/packaging/specifiers.py", 696, 750, "def contains", "contains")]),
+    Case("packaging-0", "packaging", "How does canonicalize_name validate a distribution name?", "heldout", [A("src/packaging/utils.py", 84, 126, "canonicalize_name")]),
+    Case("packaging-1", "packaging", "How does parse_wheel_filename extract build and tags?", "heldout", [A("src/packaging/utils.py", 202, 305, "parse_wheel_filename")]),
+    Case("packaging-2", "packaging", "Which extensions does parse_sdist_filename allow?", "heldout", [A("src/packaging/utils.py", 308, 372, "parse_sdist_filename")]),
+    Case("its-3", "its", "When does want_bytes perform encoding?", "heldout", [A("src/itsdangerous/encoding.py", 11, 17, "want_bytes")]),
+    Case("its-4", "its", "How does base64_encode remove padding?", "heldout", [A("src/itsdangerous/encoding.py", 20, 25, "base64_encode")]),
+    Case("its-5", "its", "How does base64_decode handle malformed input?", "heldout", [A("src/itsdangerous/encoding.py", 28, 38, "base64_decode")]),
+    Case("its-6", "its", "What does int_to_bytes strip?", "heldout", [A("src/itsdangerous/encoding.py", 49, 50, "int_to_bytes")]),
+    Case("its-7", "its", "How does bytes_to_int pad short inputs?", "heldout", [A("src/itsdangerous/encoding.py", 53, 54, "bytes_to_int")]),
+
     # ---------------- psf/requests : 8 (5 tune, 3 heldout) ----------------
     Case("req-01", "requests", "Where is should_strip_auth defined and when does it strip the Authorization header?",
          "tune", [A("src/requests/sessions.py", 154, 184, "should_strip_auth")]),
