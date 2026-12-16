@@ -18,6 +18,7 @@ from langchain_core.tools import tool
 
 from app.config import IGNORED_DIRS, get_repo_root
 from app.guardrails import safe_repo_path
+from app.tools.code_index import extract_symbols
 
 # Sentinel for testing patch compatibility: None means dynamically resolve via get_repo_root()
 REPO_ROOT: Path | None = None
@@ -196,59 +197,47 @@ def inspect_python_symbols(file_path: str) -> str:
     source = target.read_text(encoding="utf-8", errors="ignore")
     lines = source.splitlines()
 
-    # Python files: Use AST
+    # Python files: AST symbols via the shared index, import display via AST.
     if file_path.endswith(".py"):
         try:
             tree = ast.parse(source, filename=file_path)
-            out_lines = [f"=== AST Summary for {file_path} ==="]
-            for node in tree.body:
-                if isinstance(node, ast.Import):
-                    out_lines.append(f"[L{node.lineno}] import {', '.join(a.name for a in node.names)}")
-                elif isinstance(node, ast.ImportFrom):
-                    out_lines.append(
-                        f"[L{node.lineno}] from {node.module or ''} import {', '.join(a.name for a in node.names)}"
-                    )
-                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    args = [a.arg for a in node.args.args]
-                    end_line = getattr(node, "end_lineno", node.lineno)
-                    out_lines.append(f"[L{node.lineno}-L{end_line}] def {node.name}({', '.join(args)})")
-                elif isinstance(node, ast.ClassDef):
-                    end_line = getattr(node, "end_lineno", node.lineno)
-                    out_lines.append(f"[L{node.lineno}-L{end_line}] class {node.name}:")
-                    for item in node.body:
-                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                            args = [a.arg for a in item.args.args]
-                            item_end = getattr(item, "end_lineno", item.lineno)
-                            out_lines.append(
-                                f"    [L{item.lineno}-L{item_end}] def {item.name}({', '.join(args)})"
-                            )
-            return "\n".join(out_lines)
         except SyntaxError as e:
             return f"SyntaxError parsing {file_path}: {e}"
+        out_lines = [f"=== AST Summary for {file_path} ==="]
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                out_lines.append(f"[L{node.lineno}] import {', '.join(a.name for a in node.names)}")
+            elif isinstance(node, ast.ImportFrom):
+                out_lines.append(
+                    f"[L{node.lineno}] from {node.module or ''} import {', '.join(a.name for a in node.names)}"
+                )
+        for symbol in extract_symbols(file_path, lines):
+            if symbol.kind == "method" and "." in symbol.name:
+                continue
+            indent = "    " if symbol.kind == "method" else ""
+            if symbol.kind == "class":
+                out_lines.append(f"{indent}[L{symbol.start}-L{symbol.end}] class {symbol.name}:")
+            elif symbol.kind == "constant":
+                out_lines.append(f"{indent}[L{symbol.start}-L{symbol.end}] {symbol.name} = ...")
+            else:
+                args = symbol.signature
+                out_lines.append(f"{indent}[L{symbol.start}-L{symbol.end}] def {symbol.name}({args})")
+        return "\n".join(out_lines)
 
-    # JavaScript / TypeScript / Node files: Regex symbol inspection
+    # JavaScript / TypeScript / Node files: shared symbol index.
     if file_path.endswith((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")):
         out_lines = [f"=== Code Symbol Summary for {file_path} ==="]
-        for idx, line in enumerate(lines, start=1):
-            sline = line.strip()
-            # Imports
-            if re.match(r"^(?:import\s+.+?from\s+['\"][^'\"]+['\"]|const\s+.+?=\s*require\(['\"][^'\"]+['\"]\))", sline):
-                out_lines.append(f"[L{idx}] {sline[:80]}")
-            # Express / API routes
-            elif re.search(r"\b(?:router|app)\.(get|post|put|delete|patch|use)\s*\(", sline):
-                out_lines.append(f"[L{idx}] {sline[:90]}")
-            # Functions
-            elif re.search(r"(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)", sline):
-                m = re.search(r"(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)", sline)
-                out_lines.append(f"[L{idx}] function {m.group(1)}()")
-            # Arrow / Const functions
-            elif re.search(r"(?:export\s+)?const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>", sline):
-                m = re.search(r"(?:export\s+)?const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>", sline)
-                out_lines.append(f"[L{idx}] const {m.group(1)} = (...) =>")
-            # Classes
-            elif re.search(r"(?:export\s+)?class\s+([A-Za-z0-9_$]+)", sline):
-                m = re.search(r"(?:export\s+)?class\s+([A-Za-z0-9_$]+)", sline)
-                out_lines.append(f"[L{idx}] class {m.group(1)}")
+        for symbol in extract_symbols(file_path, lines):
+            if symbol.kind in {"route", "route-alias"}:
+                out_lines.append(f"[L{symbol.start}-L{symbol.end}] route {symbol.name}")
+            elif symbol.kind == "class":
+                out_lines.append(f"[L{symbol.start}-L{symbol.end}] class {symbol.name}")
+            elif symbol.kind == "method":
+                out_lines.append(f"[L{symbol.start}-L{symbol.end}] method {symbol.name}")
+            elif symbol.kind == "constant":
+                out_lines.append(f"[L{symbol.start}-L{symbol.end}] constant {symbol.name}")
+            else:
+                out_lines.append(f"[L{symbol.start}-L{symbol.end}] function {symbol.name}({symbol.signature})")
         return "\n".join(out_lines) if len(out_lines) > 1 else f"=== {file_path} (No high-level exports found) ==="
 
     # Documentation / Config files: Return outline

@@ -472,3 +472,35 @@ def test_specialist_routing_smallest_set():
             "repository_intelligence",
             "test_intelligence",
         ]
+
+
+def test_verify_citations_rejects_placeholder_ranges(tmp_path):
+    from app.config import RepositorySnapshot, repository_scope
+
+    (tmp_path / "app.py").write_text(
+        'MODEL_NAME = "example-base"\n'
+        "model = Trainer(model=model)\n"
+        "trainer.train()\n",
+        encoding="utf-8",
+    )
+    with repository_scope(RepositorySnapshot("team/example", tmp_path, "a" * 40)):
+        state = {
+            "user_query": "what does app.py do",
+            "evidence": [
+                # L1-L1 on a multi-line file with an unrelated generic claim: placeholder
+                {"file_path": "app.py", "start_line": 1, "end_line": 1, "claim": "Covers the module behavior."},
+                # L1-L1 whose claim quotes line 1: legitimate narrow citation
+                {"file_path": "app.py", "start_line": 1, "end_line": 1, "claim": "Base model: example-base."},
+                # exact source-text-verified single line: trusted
+                {"file_path": "app.py", "start_line": 3, "end_line": 3, "claim": "trainer.train()",
+                 "source_text": "trainer.train()"},
+                # file_path stuffed with a line-range placeholder: rejected
+                {"file_path": "app.py:L1-L1", "start_line": 2, "end_line": 2, "claim": "model = Trainer(model=model)"},
+                # valid multi-line evidence: kept
+                {"file_path": "app.py", "start_line": 2, "end_line": 3, "claim": "Training runs via trainer.train()."},
+            ],
+        }
+        out = verify_citations_node(state)
+    kept = [(e["start_line"], e["end_line"]) for e in out["verified_evidence"]]
+    assert kept == [(1, 1), (3, 3), (2, 3)]
+    assert "dropped 2 invalid" in out["trace_logs"][0]

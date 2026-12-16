@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from app.agents.base import structured_invoke
 from app.config import IGNORED_DIRS, RepositorySnapshot
 from app.guardrails import redact_secrets, safe_repo_path
+from app.tools.code_index import build_index, detect_intent, path_class
 
 logger = logging.getLogger(__name__)
 _TEXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".md", ".rst", ".txt",
@@ -29,6 +30,27 @@ _LOCKS = {"package-lock.json", "composer.lock", "yarn.lock", "pnpm-lock.yaml"}
 _STOP = set("what which where when how does this that with from about explain have they into through work".split())
 _RAW_CITE = re.compile(r"[^\s`\[\]]+:L\d+(?:-L\d+)?")
 _TICKS = chr(96)
+
+# Retrieval features are flag-guarded so each can be A/B tested from the eval
+# harness. All default on; set REPOMIND_RET_*=0 to isolate a change.
+_RET_SYMBOLS = os.getenv("REPOMIND_RET_SYMBOLS", "1") != "0"
+_RET_RANKING = os.getenv("REPOMIND_RET_RANKING", "1") != "0"
+_RET_CONFIG = os.getenv("REPOMIND_RET_CONFIG", "1") != "0"
+_RET_IMPORTS = os.getenv("REPOMIND_RET_IMPORTS", "1") != "0"
+_CLASS_PRIORITY = {"prod": 0, "other": 1, "config": 2, "example": 3, "doc": 4, "test": 5, "changelog": 6}
+_ACTION_SYNONYMS = {
+    "open": {"start", "begin", "create", "init", "initialize", "launch"},
+    "close": {"stop", "end", "finish", "terminate"},
+    "check": {"verify", "validate", "is", "ensure"},
+    "login": {"signin", "authenticate"},
+    "signup": {"register", "create"},
+    "get": {"fetch", "load", "retrieve"},
+    "send": {"post", "submit", "dispatch"},
+    "delete": {"remove", "drop"},
+    "create": {"add", "new", "make"},
+    "proxie": {"proxy", "proxies"},
+    "firebase": {"firestore"},
+}
 
 
 class SearchPart(BaseModel):
@@ -194,6 +216,7 @@ def _follow_definitions(
     chars: int,
     *,
     max_hops: int = 1,
+    index=None,
 ) -> int:
     """Follow function/method calls across files (and later in the same file) up to max_hops."""
     seen = set()
@@ -206,7 +229,8 @@ def _follow_definitions(
             break
         called = []
         for passage in frontier:
-            for name in re.findall(r"\b([A-Za-z_][A-Za-z0-9_]{2,})\s*\(", "\n".join(passage.lines)):
+            for name in re.findall(r"(?<!def )(?<!function )(?<!class )\b([A-Za-z_][A-Za-z0-9_]{2,})\s*\(",
+                                   "\n".join(passage.lines)):
                 if name not in _CALL_SKIP and name not in seen:
                     seen.add(name)
                     called.append((name, passage.path))
@@ -214,6 +238,28 @@ def _follow_definitions(
         for name, caller_path in called:
             if added >= max_added:
                 break
+            symbols = list(index.by_name.get(name.lower(), [])) if index is not None else []
+            if symbols:
+                ordered_symbols = (
+                    [s for s in symbols if s.file != caller_path]
+                    + [s for s in symbols if s.file == caller_path]
+                )
+                for symbol in ordered_symbols:
+                    if added >= max_added:
+                        break
+                    lines = files.get(symbol.file)
+                    if not lines:
+                        continue
+                    cand = Passage(symbol.file, symbol.start,
+                                   lines[symbol.start - 1:symbol.start - 1 + 45])
+                    chars, ok = _add_passage(selected, path_counts, chars, cand,
+                                             char_limit=char_limit, max_per_path=10)
+                    if ok:
+                        added += 1
+                        next_frontier.append(cand)
+                continue
+            if index is not None:
+                continue
             defn = re.compile(rf"(?:^|\s)(?:async\s+def|def|function|const)\s+{re.escape(name)}\s*(?:\(|=)")
             # Prefer other files first, then unretrieved regions in the same file.
             ordered_paths = [p for p in files if p != caller_path] + ([caller_path] if caller_path in files else [])
@@ -301,6 +347,116 @@ def _retrieve_special_intent(
                     chars, _ = _add_passage(selected, path_counts, chars, Passage(path, start + 1, lines[start:start + 40]), char_limit=54_000, max_per_path=10)
 
 
+def _intent_bonus(intent: str) -> dict[str, int]:
+    if intent == "test":
+        return {"test": 9, "prod": 1, "config": 1, "example": -3, "doc": -3,
+                "changelog": -4, "other": 0}
+    if intent == "example":
+        return {"example": 9, "doc": 6, "prod": 1, "config": 1, "test": -4,
+                "changelog": -4, "other": 0}
+    if intent == "doc":
+        return {"doc": 14, "example": 4, "prod": 0, "config": 0, "test": -3,
+                "changelog": 1, "other": 0}
+    return {"prod": 3, "config": 1, "other": 0, "example": -7, "doc": -7,
+            "test": -7, "changelog": -9}
+
+
+def _symbol_components(name: str) -> set[str]:
+    separated = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name)
+    separated = re.sub(r"[._\[\]]+", " ", separated).lower()
+    return {word.rstrip("s") for word in re.findall(r"[a-z0-9]{3,}", separated) if word not in _STOP}
+
+
+def _symbol_targets(index, raw_names: set[str], mention_words: set[str],
+                    query_words: set[str], query_names: set[str]) -> list:
+    hits = []
+    for name, symbols in index.by_name.items():
+        matched = name in raw_names
+        if not matched and symbols:
+            components = _symbol_components(symbols[0].name)
+            minimum = 1 if any(symbol.kind == "constant" for symbol in symbols) else 2
+            matched = len(components) >= minimum and components <= mention_words
+        if matched:
+            hits.extend(symbols)
+
+    # Related definitions: a named entry point often has its sibling helpers
+    # immediately after it in the same module (e.g. should_bypass_proxies ->
+    # select_proxy). Add up to two nearby siblings that share a query term and
+    # inherit the parent's query coverage so they rank together.
+    related_priority: dict[tuple[str, int], int] = {}
+    seen = {(symbol.file, symbol.start) for symbol in hits}
+    additions = []
+    for symbol in list(hits):
+        if "." in symbol.name or symbol.kind not in {"function", "class"}:
+            continue
+        parent_coverage = len(_symbol_components(symbol.name) & query_words)
+        siblings = sorted(
+            (s for s in index.symbols.get(symbol.file, [])
+             if "." not in s.name and s.start > symbol.end),
+            key=lambda s: s.start,
+        )
+        for sibling in siblings[:2]:
+            if sibling.start - symbol.end > 60:
+                break
+            key = (sibling.file, sibling.start)
+            if key not in seen and _symbol_components(sibling.name) & mention_words:
+                seen.add(key)
+                additions.append(sibling)
+                related_priority[key] = max(related_priority.get(key, 0), parent_coverage)
+    hits.extend(additions)
+    kept = [
+        symbol for symbol in hits
+        if max(related_priority.get((symbol.file, symbol.start), 0),
+               len(_symbol_components(symbol.name) & query_words)) > 0
+        or symbol.name.lower() in query_names
+    ]
+    # A constant that names a query term in a file that already has a
+    # query-matched target is a strong anchor (e.g. LABEL_MAPPING beside
+    # the predict() method that reads it).
+    query_files = {symbol.file for symbol in kept
+                   if len(_symbol_components(symbol.name) & query_words) > 0}
+    kept_keys = {(symbol.file, symbol.start) for symbol in kept}
+    for symbols in index.by_name.values():
+        for symbol in symbols:
+            if symbol.kind != "constant" or (symbol.file, symbol.start) in kept_keys:
+                continue
+            if _symbol_components(symbol.name) & query_words and symbol.file in query_files:
+                kept_keys.add((symbol.file, symbol.start))
+                kept.append(symbol)
+    hits = kept
+
+    def rank(symbol):
+        components = _symbol_components(symbol.name)
+        key = (symbol.file, symbol.start)
+        query_coverage = max(related_priority.get(key, 0), len(components & query_words))
+        return (
+            -query_coverage,
+            -len(components & mention_words),
+            0 if symbol.name.lower() in raw_names else 1,
+            _CLASS_PRIORITY.get(path_class(symbol.file), 1),
+            symbol.start,
+            symbol.file,
+        )
+
+    hits.sort(key=rank)
+    return hits
+
+
+def _config_targets(index, query: str, query_words: set[str]) -> list[str]:
+    lowered = query.lower()
+    names: set[str] = set()
+    if query_words & {"rule", "rules", "security", "config", "configuration"} or "firestore.rules" in lowered:
+        names |= {
+            name for name in index.config_files
+            if name.endswith(".rules") or name in {"firebase.json", "firestore.indexes.json", ".firebaserc"}
+        }
+    if query_words & {"package", "dependencies", "dependency", "manifest"} or "package.json" in lowered:
+        names.add("package.json")
+    if query_words & {"config", "configuration"}:
+        names |= set(index.config_files)
+    return [index.config_files[name] for name in sorted(names) if name in index.config_files]
+
+
 def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, overview: bool) -> dict[int, Passage]:
     # Use bounded overlapping 45-line windows (within the 45-line validation cap,
     # never 80-line blanket chunks), including definitions and call sites.
@@ -316,6 +472,30 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
     rankings = []
     save_terms = {"save", "saved", "saving", "checkpoint", "best"}
     query_words = _words(query)
+    query_names = {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_.]{2,}", query)}
+    mention_words = set(query_words)
+    raw_names = set(query_names)
+    for part in parts or []:
+        mention_words |= _words(" ".join([part.requirement, *part.keywords]))
+        raw_names |= {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_.]{2,}",
+                                                     " ".join([part.requirement, *part.keywords]))}
+    if mention_words & {"geofence", "geofencing", "geofenced", "geolocation", "radius"}:
+        mention_words |= {"geo", "location", "distance", "coordinates", "gps"}
+    for word in list(mention_words):
+        mention_words |= _ACTION_SYNONYMS.get(word, set())
+    index = build_index(files) if (_RET_SYMBOLS or _RET_IMPORTS or _RET_CONFIG) else None
+    matched = _symbol_targets(index, raw_names, mention_words, set(query_words), query_names) if (_RET_SYMBOLS and index) else []
+    symbol_spans: dict[str, list[tuple[int, int]]] = {}
+    for symbol in matched:
+        symbol_spans.setdefault(symbol.file, []).append((symbol.start, symbol.end))
+    bridge_files: set[str] = set()
+    if _RET_IMPORTS and index and matched:
+        for symbol in matched:
+            bridge_files |= index.importers.get(symbol.file, set())
+    config_targets = _config_targets(index, query, query_words) if (_RET_CONFIG and index) else []
+    intent = detect_intent(query)
+    class_bonus = _intent_bonus(intent) if _RET_RANKING else {}
+
     for part in parts or [SearchPart(requirement=query, keywords=[], files=[])]:
         terms = _words(" ".join([part.requirement, *part.keywords]))
         names = set(part.files)
@@ -324,7 +504,7 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
         spatial = {"geofence", "geofencing", "geofenced", "geolocation"}
         if terms & spatial:
             terms.update(spatial | {"geo", "radius", "coordinates", "gps", "location"})
-        def score(item):
+        def base_score(item):
             passage, path_words, body_words = item
             relevance = sum(4 / frequency[word] ** 0.4 for word in path_words & terms)
             relevance += sum(2 / frequency[word] ** 0.4 for word in body_words & terms)
@@ -336,7 +516,41 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
                 relevance += _overview_weight(passage.path) + 3 * bool(path_words & feature_paths)
             if Path(passage.path).stem.lower() == "readme" and not terms & {"readme", "docs", "documentation"}:
                 relevance -= 1
-            return relevance + 10 * (passage.path in names)
+            if _RET_RANKING:
+                relevance += class_bonus.get(path_class(passage.path), 0)
+            if _RET_SYMBOLS:
+                for start, end in symbol_spans.get(passage.path, ()):
+                    if not (passage.last < start or passage.first > end):
+                        relevance += 12
+                        break
+            if _RET_IMPORTS and passage.path in bridge_files:
+                relevance += 3
+            if _RET_CONFIG and passage.path in config_targets:
+                relevance += 5
+            return relevance
+        top_named: set[tuple[str, int]] = set()
+        if names:
+            best: dict[str, tuple[float, int]] = {}
+            for item in windows:
+                passage = item[0]
+                if passage.path not in names:
+                    continue
+                value = base_score(item)
+                current = best.get(passage.path)
+                if current is None or value > current[0]:
+                    best[passage.path] = (value, passage.first)
+            top_named = {(path, first) for path, (_, first) in best.items()}
+        def score(item):
+            passage = item[0]
+            relevance = base_score(item)
+            if passage.path in names:
+                if (_RET_RANKING and intent == "impl"
+                        and path_class(passage.path) in {"test", "doc", "example", "changelog"}):
+                    return relevance + 2
+                relevance += 10
+                if (passage.path, passage.first) in top_named:
+                    relevance += 8
+            return relevance
         rankings.append(sorted(windows, key=score, reverse=True))
     selected = {}
     path_counts = Counter()
@@ -352,9 +566,65 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
             path_counts[passage.path] += 1
             chars += size
     trace_or_timeout = bool(re.search(r"\b(?:trace|follow|flow|chain|end[- ]to[- ]end|timeouts?)\b", query, re.I))
-    chars = _follow_definitions(files, selected, path_counts, chars, max_hops=3 if trace_or_timeout else 1)
-    _retrieve_special_intent(files, selected, path_counts, chars, query)
-    return dict(enumerate(selected.values(), 1))
+
+    # Targeted definition spans and named config/rules files lead the ranking so
+    # an exact symbol question cannot be buried by fuzzy word matches. They seed
+    # the call-following frontier, so a named entry point pulls in its callees.
+    targeted: list[Passage] = []
+    seen_targets: set[tuple[str, int]] = set()
+    for path in config_targets[:4]:
+        lines = files.get(path)
+        if lines:
+            passage = Passage(path, 1, lines[:45])
+            key = (passage.path, passage.first)
+            if key not in seen_targets:
+                seen_targets.add(key)
+                targeted.append(passage)
+    for symbol in matched:
+        key = (symbol.file, symbol.start)
+        if key in seen_targets:
+            continue
+        seen_targets.add(key)
+        lines = files.get(symbol.file)
+        if not lines:
+            continue
+        chunk = lines[symbol.start - 1:min(len(lines), symbol.start - 1 + 45)]
+        if chunk:
+            targeted.append(Passage(symbol.file, symbol.start, chunk))
+        if len(targeted) >= 8:
+            break
+    prioritized: dict[tuple[str, int], Passage] = {}
+    for passage in targeted:
+        prioritized.setdefault((passage.path, passage.first), passage)
+    for passage in selected.values():
+        prioritized.setdefault((passage.path, passage.first), passage)
+    chars = _follow_definitions(files, prioritized, path_counts, chars,
+                                max_hops=3 if trace_or_timeout else 1, index=index)
+    before_special = set(prioritized)
+    _retrieve_special_intent(files, prioritized, path_counts, chars, query)
+    special = [p for key, p in prioritized.items() if key not in before_special]
+
+    # Only callees reached directly from the targeted entry points lead the
+    # ranking; the rest of the lexical windows keep their measured order.
+    seeded: dict[tuple[str, int], Passage] = {}
+    seed_counts: Counter = Counter()
+    seed_chars = 0
+    for passage in targeted:
+        seed_chars, _ = _add_passage(seeded, seed_counts, seed_chars, passage,
+                                     char_limit=24_000, max_per_path=4)
+    before_seed = set(seeded)
+    _follow_definitions(files, seeded, seed_counts, seed_chars,
+                        max_hops=3 if trace_or_timeout else 2, index=index)
+    targeted_followed = [p for key, p in seeded.items() if key not in before_seed]
+    lead = list(targeted)
+    for passage in targeted_followed:
+        if len(lead) >= 12:
+            break
+        lead.append(passage)
+    final: dict[tuple[str, int], Passage] = {}
+    for passage in [*lead, *special, *prioritized.values()]:
+        final.setdefault((passage.path, passage.first), passage)
+    return dict(enumerate(final.values(), 1))
 
 
 def _ask(model, schema, instructions: str, data: str):
@@ -496,6 +766,51 @@ def _resolvable(ref: EvidenceRef, passages: dict[int, Passage]) -> bool:
         return False
 
 
+def citation_problems(claims, *, software, allow_mixed=False, known_symbols=None):
+    """Deterministic citation checks shared by _validate and verify_citations_node.
+
+    Each claim maps to one statement: {"text": str, "kind": str, "refs": [
+        {"first": int, "last": int, "purpose": str, "snippet": str, "path": str}]}.
+    Returns human-readable problems; an empty list means every citation is
+    grounded: no file:L1-L1 placeholder references, no placeholder purposes,
+    general-only statements for non-repo answers, and every named repository
+    symbol present in the cited lines.
+    """
+    problems = []
+    for index, claim in enumerate(claims, 1):
+        text = (claim.get("text") or "").strip()
+        kind = claim.get("kind") or ""
+        refs = claim.get("refs") or []
+        for ref in refs:
+            path = (ref.get("path") or "").strip()
+            if re.search(r":L\d+(?:-L\d+)?$", path):
+                problems.append(f"Statement {index}: placeholder citation '{path}'")
+                continue
+            purpose = " ".join((ref.get("purpose") or "").split()).lower()
+            if "placeholder" in purpose:
+                problems.append(f"Statement {index}: placeholder citation purpose")
+                continue
+            first, last = int(ref.get("first") or 0), int(ref.get("last") or 0)
+            span = int(ref.get("span_lines") or 0)
+            if first == 1 and last == 1 and span > 1 and not (_words(text) & _words(ref.get("snippet") or "")):
+                # L1-L1 over a multi-line span whose line 1 does not support the
+                # claim is the model's "I don't know the lines" placeholder.
+                problems.append(f"Statement {index}: L1-L1 placeholder citation")
+        if software and not allow_mixed and kind != "general":
+            problems.append(f"Statement {index}: non-repo answers require kind general without repository citations")
+        if known_symbols and kind in {"prose", "bullet", "proposal"}:
+            snippets = "\n".join(ref.get("snippet") or "" for ref in refs)
+            mentioned = {
+                fn for fn in re.findall(r"(?:[A-Z]\w*\.|`)([a-z_][a-z0-9_]{2,})|(?<![a-zA-Z0-9_.])([a-z]+_[a-z0-9_]+)\b", text)
+                for fn in (fn[0] or fn[1],)
+                if fn and fn in known_symbols
+            }
+            for fn in mentioned:
+                if not re.search(rf"\b(?:def\s+{re.escape(fn)}|{re.escape(fn)}\s*\()", snippets):
+                    problems.append(f"Statement {index}: citation does not contain named function '{fn}'")
+    return problems
+
+
 def _validate(
     draft: Draft,
     passages: dict[int, Passage],
@@ -508,6 +823,7 @@ def _validate(
 ) -> None:
     if draft.statements[0].kind not in {"prose", "gap", "general"}:
         raise ValueError("Answer must start with a prose summary")
+    claims = []
     for statement in draft.statements:
         value = statement.text.strip()
         if not value or _RAW_CITE.search(value) or re.search(r"\[.*?\]\(|^\s*#", value, re.M):
@@ -527,21 +843,26 @@ def _validate(
                 raise ValueError("Code is not an exact quote")
         elif _TICKS * 3 in value or "~~~" in value or "\n" in value:
             raise ValueError("Statement must be a single paragraph without code fences")
-        if known_symbols and statement.kind in {"prose", "bullet", "proposal"}:
-            combined_snippets = "\n".join(snippet for _, snippet in sources)
-            mentioned = {
-                fn for fn in re.findall(r"(?:[A-Z]\w*\.|`)([a-z_][a-z0-9_]{2,})|(?<![a-zA-Z0-9_.])([a-z]+_[a-z0-9_]+)\b", value)
-                for fn in (fn[0] or fn[1],)
-                if fn and fn in known_symbols
-            }
-            for fn in mentioned:
-                if not re.search(rf"\b(?:def\s+{re.escape(fn)}|{re.escape(fn)}\s*\()", combined_snippets):
-                    raise ValueError(f"Citation does not contain named function '{fn}'")
         if callsite_symbols and statement.kind in {"prose", "bullet"}:
             combined_snippets = "\n".join(snippet for _, snippet in sources)
             for fn in callsite_symbols:
                 if fn.lower() in value.lower() and not re.search(rf"(?<!def\s)\b{re.escape(fn)}\s*\(", combined_snippets):
                     raise ValueError(f"Call-site claim must cite a call to '{fn}(', not only its definition")
+        claims.append({
+            "text": value,
+            "kind": statement.kind,
+            "refs": [
+                {"first": ref.first, "last": ref.last, "purpose": ref.purpose,
+                 "snippet": sources[i][1], "path": ref.path,
+                 "span_lines": len(passages[ref.passage].lines) if ref.passage in passages else 0}
+                for i, ref in enumerate(statement.references)
+            ],
+        })
+    problems = citation_problems(
+        claims, software=software, allow_mixed=allow_mixed, known_symbols=known_symbols,
+    )
+    if problems:
+        raise ValueError(problems[0])
 
 
 def _render(snapshot: RepositorySnapshot, draft: Draft, passages: dict[int, Passage]) -> dict:

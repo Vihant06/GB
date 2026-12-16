@@ -49,7 +49,7 @@ from app.database import (
     query_repo_symbols_fts,
     repository_cache_prefix,
 )
-from app.graph.repository_answer import answer_from_checkout
+from app.graph.repository_answer import answer_from_checkout, citation_problems
 from app.graph.workflows import parts, workflow_evidence, workflow_query
 from app.graph.state import (
     EvidenceEvaluation,
@@ -1776,6 +1776,19 @@ def verify_citations_node(state: RepoMindState):
         total_lines = len(file_lines)
         start = max(1, int(item.get("start_line", 1)))
         end = min(total_lines, int(item.get("end_line", start)))
+        # Exact source-text-verified citations are trusted; unverified ones must
+        # pass the shared placeholder checks (L1-L1 on a multi-line file whose
+        # line 1 does not support the claim is the "I don't know" placeholder).
+        if citation_problems(
+            [{"text": claim, "kind": "prose",
+              "refs": [{"first": start, "last": end, "purpose": "",
+                        "snippet": "\n".join(file_lines[start - 1:end]) if 1 <= start <= end <= total_lines else "",
+                        "path": fp,
+                        "span_lines": 0 if "source_text" in item else total_lines}]}],
+            software=False,
+        ):
+            dropped += 1
+            continue
         if 1 <= start <= end <= total_lines:
             item_copy = dict(item)
             item_copy["start_line"] = start

@@ -391,3 +391,59 @@ def test_mixed_intent_citation_policy_and_chain_source_numbering(feature):
         rendered = answer._render(snapshot, answer.Draft(statements=[statement("Check-in uses radius.", binding(1, 29, 30))]), {1: feature})
         assert rendered["answer_sources"][0]["number"] == 1
         assert "[1](" in rendered["final_report"]
+
+
+def test_citation_verifier_rejects_placeholders_and_software_citations(feature):
+    # A file:L1-L1 placeholder stuffed into the structured path field is rejected
+    # (resolution fails on the bogus path; the shared helper flags it standalone)
+    placeholder = answer.Draft(statements=[statement("The radius is enforced.", binding())])
+    placeholder.statements[0].references[0] = answer.EvidenceRef(
+        passage=1, first=1, last=1, purpose="Distance and radius check", path="src/pages/GeoMark.jsx:L1-L1")
+    with pytest.raises(ValueError):
+        answer._validate(placeholder, {1: feature}, software=False)
+
+    # A purpose admitting a placeholder is rejected
+    purred = answer.Draft(statements=[statement(
+        "The radius is enforced.",
+        answer.EvidenceRef(passage=1, first=29, last=30, purpose="placeholder range for the radius check"))])
+    with pytest.raises(ValueError, match="[Pp]laceholder"):
+        answer._validate(purred, {1: feature}, software=False)
+
+    # Non-repo answers must be entirely kind=general without repository citations
+    mixed_software = answer.Draft(statements=[
+        statement("A hash table maps keys to buckets.", kind="general"),
+        statement("This repo's radius check compares distance.", binding()),
+    ])
+    with pytest.raises(ValueError, match="general"):
+        answer._validate(mixed_software, {1: feature}, software=True)
+    answer._validate(mixed_software, {1: feature}, software=True, allow_mixed=True)
+
+    # L1-L1 over a multi-line span is a placeholder unless the claim relates to line 1
+    readme = answer.Passage("README.md", 1, ["Attendance app", "Weights: model.safetensors"])
+    grounded = answer.Draft(statements=[statement("The app manages attendance.", binding(1, 1, 1))])
+    answer._validate(grounded, {1: readme}, software=False)
+    unrelated = answer.Draft(statements=[statement(
+        "Authentication is enforced before requests.",
+        answer.EvidenceRef(passage=1, first=1, last=1, purpose="First line"))])
+    with pytest.raises(ValueError, match="L1-L1"):
+        answer._validate(unrelated, {1: readme}, software=False)
+
+    # A legitimate single-line citation at file line 1 of a one-line passage stays valid
+    one_liner = answer.Passage("firestore.rules", 1, ["match /sessions/{id} { allow read: if request.auth != null; }"])
+    ok = answer.Draft(statements=[statement(
+        "Sessions are readable only when authenticated.",
+        answer.EvidenceRef(passage=1, first=1, last=1, purpose="Rule line"))])
+    answer._validate(ok, {1: one_liner}, software=False)
+
+    # The shared deterministic checks are usable standalone
+    claims = [{"text": "The radius is enforced.", "kind": "prose", "refs": [
+        {"first": 29, "last": 30, "purpose": "Radius comparison",
+         "snippet": "export const radius = 100;\nreturn distance <= radius;",
+         "path": "src/pages/GeoMark.jsx", "span_lines": 2}]}]
+    assert answer.citation_problems(claims, software=False) == []
+    stuffed = [{"text": "Geofence checks radius.", "kind": "prose", "refs": [
+        {"first": 1, "last": 1, "purpose": "Radius comparison",
+         "snippet": "return distance <= radius;", "path": "src/app.py:L1-L1", "span_lines": 30}]}]
+    assert answer.citation_problems(stuffed, software=False)
+    assert answer.citation_problems([{"text": "Any fact.", "kind": "prose", "refs": []}], software=True)
+    assert answer.citation_problems([{"text": "Any fact.", "kind": "general", "refs": []}], software=True) == []
