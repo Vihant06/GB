@@ -286,6 +286,11 @@ def _javascript_symbols(path: str, text: str) -> list[Symbol]:
             close = _js_match_brace(text, brace)
             out.append(Symbol(path, match.group(1), _line_of(text, start),
                               _line_of(text, close), "class"))
+            methods = re.compile(r"^[ \t]*(?:static\s+)?(?:async\s+)?([#$\w]+)\s*\([^()]*\)\s*\{", re.M)
+            for method in methods.finditer(text, brace + 1, close):
+                if method[1] not in {"if", "for", "switch", "while", "catch", "with"}:
+                    add(f"{match[1]}.{method[1]}", method.start(), "method")
+                    add(method[1], method.start(), "method")
     for match in _JS_CONST_CAPS_RE.finditer(text):
         start = match.start()
         end = match.end()

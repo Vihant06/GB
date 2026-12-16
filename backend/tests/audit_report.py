@@ -13,7 +13,7 @@ def summarize(path):
         def lengths(k):
             return '/'.join(str(row[k][n]) for n in ('median','p90','max'))
         vals = [name,row['cases'],*(row['path_a_'+k] for k in ('recall@5','recall@10','all_covered@10','file_recall@10')),
-                lengths('path_a_range_len@10'),row['path_b_recall'],lengths('path_b_range_len')]
+                lengths('path_a_range_len@10'),row['path_b_recall'],lengths('path_b_range_len@10')]
         lines.append('|'+'|'.join(map(str, vals))+'|')
     for split in report['by_split']:
         spans = [x for r in report['rows'] if not r['boundary'] and r['split']==split for x in r['path_a']['range_len@10']]
@@ -23,3 +23,4 @@ def summarize(path):
 
 if __name__ == '__main__':
     summarize(Path(sys.argv[1]))
+

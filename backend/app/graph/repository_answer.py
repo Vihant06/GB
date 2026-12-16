@@ -5,6 +5,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass
 import ast
+from functools import lru_cache
 import logging
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.base import structured_invoke
 from app.config import IGNORED_DIRS, RepositorySnapshot
-from app.guardrails import redact_secrets, safe_repo_path
+from app.guardrails import redact_secrets
 from app.tools.code_index import build_index, detect_intent, path_class
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,8 @@ class Passage:
     first: int
     lines: list[str]
 
+    symbol: str = ""
+
     @property
     def last(self) -> int:
         return self.first + len(self.lines) - 1
@@ -131,22 +134,43 @@ def _words(value: str) -> set[str]:
     return {word for token in tokens for word in (token, token.rstrip("s")) if word not in _STOP}
 
 
-def _read_checkout(snapshot: RepositorySnapshot) -> tuple[list[str], dict[str, list[str]]]:
+class _SourceFiles(dict):
+    """Immutable after construction. Cached only for a pinned Git tree."""
+    index = None
+
+
+def _decode_blob(raw: bytes) -> list[str]:
+    if b"\x00" in raw:
+        return []
+    text = raw.decode("utf-8-sig", errors="replace").replace("\r\n", "\n")
+    # Redact multiline keys before slicing, retaining Git's physical line numbers.
+    text = re.sub(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\Z)",
+                  lambda m: "[REDACTED_PRIVATE_KEY]" + "\n" * m[0].count("\n"), text, flags=re.S)
+    return [redact_secrets(line)[0] for line in text.removesuffix("\n").split("\n")]
+
+
+def _read_checkout(snapshot):
+    if not re.fullmatch("[0-9a-f]{40}", snapshot.revision or ""):
+        return _read_tree.__wrapped__(snapshot)
+    return _read_tree(snapshot)
+
+
+@lru_cache(maxsize=3)
+def _read_tree(snapshot):
+    files, paths = _SourceFiles(), []
     with Repo(snapshot.root, search_parent_directories=False) as repo:
-        paths = [
-            blob.path for blob in repo.commit(snapshot.revision).tree.traverse()
-            if blob.type == "blob" and blob.mode != 0o120000
-            and not set(Path(blob.path).parts) & IGNORED_DIRS
-        ]
-    files = {}
-    for name in paths:
-        path = Path(name)
-        if path.suffix.lower() not in _TEXT or path.name in _LOCKS or ".env" in path.name:
-            continue
-        target, error = safe_repo_path(name, snapshot.root)
-        if error or not target or not target.is_file() or target.stat().st_size > 240_000:
-            continue
-        files[name] = [redact_secrets(line)[0] for line in target.read_text(encoding="utf-8", errors="replace").splitlines()]
+        for blob in repo.commit(snapshot.revision).tree.traverse():
+            path = Path(blob.path)
+            if blob.type != "blob" or blob.mode == 0o120000 or set(path.parts) & (set(IGNORED_DIRS) | {"vendor", "vendored"}):
+                continue
+            paths.append(blob.path)
+            if (path.suffix.lower() not in _TEXT or path.name in _LOCKS or ".env" in path.name
+                    or ".min." in path.name or blob.size > 240_000):
+                continue
+            lines = _decode_blob(blob.data_stream.read())
+            if lines:
+                files[blob.path] = lines
+    files.index = build_index(files)
     return paths, files
 
 
@@ -250,13 +274,12 @@ def _follow_definitions(
                     lines = files.get(symbol.file)
                     if not lines:
                         continue
-                    cand = Passage(symbol.file, symbol.start,
-                                   lines[symbol.start - 1:symbol.start - 1 + 45])
-                    chars, ok = _add_passage(selected, path_counts, chars, cand,
-                                             char_limit=char_limit, max_per_path=10)
-                    if ok:
-                        added += 1
-                        next_frontier.append(cand)
+                    for cand in _symbol_chunks(symbol, lines):
+                        chars, ok = _add_passage(selected, path_counts, chars, cand,
+                                                 char_limit=char_limit, max_per_path=10)
+                        if ok:
+                            added += 1
+                            next_frontier.append(cand)
                 continue
             if index is not None:
                 continue
@@ -430,6 +453,8 @@ def _symbol_targets(index, raw_names: set[str], mention_words: set[str],
         key = (symbol.file, symbol.start)
         query_coverage = max(related_priority.get(key, 0), len(components & query_words))
         return (
+            0 if "." in symbol.name and symbol.name.lower() in query_names else 1,
+            0 if "." in symbol.name and any(q.startswith(symbol.name.lower().split(".")[0]+".") for q in query_names) else 1,
             -query_coverage,
             -len(components & mention_words),
             0 if symbol.name.lower() in raw_names else 1,
@@ -455,6 +480,66 @@ def _config_targets(index, query: str, query_words: set[str]) -> list[str]:
     if query_words & {"config", "configuration"}:
         names |= set(index.config_files)
     return [index.config_files[name] for name in sorted(names) if name in index.config_files]
+
+
+def _trace_symbols(query, index):
+    """Resolve qualified Python roots, then follow calls in executable code only."""
+    roots = []
+    def candidates(name):
+        return [sym for sym in index.by_name.get(name.lower(), ())
+                if sym.file.endswith(".py") and sym.kind in {"function", "method"}
+                and not (sym.start > 1 and index.files[sym.file][sym.start-2].strip().endswith("overload"))]
+    for name in re.findall(r"\b[A-Z]\w*\.\w+", query):
+        roots.extend(candidates(name))
+    if not roots:
+        return []
+    parent = roots[0].name.rsplit(".", 1)[0]
+    for name in re.findall(r"\b(\w+)\s*\(", query):
+        roots.extend(candidates(f"{parent}.{name}"))
+    seen, chain = set(), []
+    def visit(sym, depth):
+        if (sym.file, sym.start) in seen or depth > 3 or len(chain) >= 10:
+            return
+        seen.add((sym.file, sym.start))
+        chain.append(sym)
+        if depth == 3:
+            return
+        import textwrap
+        body = "\n".join(index.files[sym.file][sym.start-1:sym.end])
+        try:
+            tree = ast.parse(textwrap.dedent(body))
+        except SyntaxError:
+            return
+        assigned = {node.targets[0].id: node.value.func.id for node in ast.walk(tree)
+                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                    and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)}
+        calls = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", "")
+            options = candidates(name)
+            if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                receiver = node.func.value.id
+                cls = sym.name.split(".")[0] if receiver == "self" else assigned.get(receiver, receiver)
+                options = candidates(f"{cls}.{name}") or [
+                    x for x in options if any(y.name.lower().startswith(cls.lower()) and y.start == x.start
+                                              for y in index.symbols[x.file])]
+            if len(options) == 1:
+                calls.append((len(node.args)+len(node.keywords), node.lineno, options[0]))
+        for _, _, child in sorted(calls, key=lambda c:c[:2], reverse=True)[:3]:
+            visit(child, depth+1)
+    for sym in roots:
+        visit(sym, 0)
+    return roots + chain
+
+
+def _symbol_chunks(symbol, lines):
+    starts = list(range(symbol.start, symbol.end + 1, 45))
+    if len(starts) > 2:
+        starts.insert(1, starts.pop())
+    for start in starts[:4]:
+        yield Passage(symbol.file, start, lines[start-1:min(start+44, symbol.end)], symbol.name)
 
 
 def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, overview: bool) -> dict[int, Passage]:
@@ -483,7 +568,7 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
         mention_words |= {"geo", "location", "distance", "coordinates", "gps"}
     for word in list(mention_words):
         mention_words |= _ACTION_SYNONYMS.get(word, set())
-    index = build_index(files) if (_RET_SYMBOLS or _RET_IMPORTS or _RET_CONFIG) else None
+    index = (getattr(files, "index", None) or build_index(files)) if (_RET_SYMBOLS or _RET_IMPORTS or _RET_CONFIG) else None
     matched = _symbol_targets(index, raw_names, mention_words, set(query_words), query_names) if (_RET_SYMBOLS and index) else []
     symbol_spans: dict[str, list[tuple[int, int]]] = {}
     for symbol in matched:
@@ -580,19 +665,31 @@ def _retrieve(files: dict[str, list[str]], parts: list[SearchPart], query: str, 
             if key not in seen_targets:
                 seen_targets.add(key)
                 targeted.append(passage)
-    for symbol in matched:
+    # Prioritize implementations over overload stubs. Keep the return path
+    # adjacent to its signature so following calls sees both.
+    trace = _trace_symbols(query, index) if index and trace_or_timeout and _RET_SYMBOLS else []
+    for symbol in trace or matched:
+        if not trace and symbol.kind == "class" and any(
+                item.name.lower().startswith(symbol.name.lower()+".") and item.name.lower() in query_names
+                for item in matched):
+            continue
         key = (symbol.file, symbol.start)
+        if any(l.strip().endswith("overload") for l in files[symbol.file][max(0,symbol.start-2):symbol.start-1]):
+            continue
         if key in seen_targets:
             continue
         seen_targets.add(key)
         lines = files.get(symbol.file)
         if not lines:
             continue
-        chunk = lines[symbol.start - 1:min(len(lines), symbol.start - 1 + 45)]
-        if chunk:
-            targeted.append(Passage(symbol.file, symbol.start, chunk))
-        if len(targeted) >= 8:
+        chunks = list(_symbol_chunks(symbol, lines))
+        targeted.extend(chunks if trace else chunks[:1])
+        if len(targeted) >= (16 if trace else 8):
             break
+    if not trace:
+        for sym in matched:
+            if (sym.file, sym.start) in seen_targets and sym.end - sym.start >= 45:
+                targeted.extend(list(_symbol_chunks(sym, files[sym.file]))[1:])
     prioritized: dict[tuple[str, int], Passage] = {}
     for passage in targeted:
         prioritized.setdefault((passage.path, passage.first), passage)
