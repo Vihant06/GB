@@ -193,6 +193,14 @@ function parseInline(src: string, final: boolean): Inline[] {
                     continue
                 }
             }
+        } else if (c === '<') {
+            const special = src.slice(i).match(/^<(?:\/?(?:s|unk|pad|mask|cls|sep|bos|eos))>/i)
+            if (special) {
+                flush()
+                out.push({ type: 'code', text: special[0] })
+                i += special[0].length
+                continue
+            }
         }
         text += c
         i += 1
@@ -701,5 +709,5 @@ function renderBlock(block: Block, ctx: Ctx, caret: boolean, final = true): Reac
     return <p>{inline(block.text, caret)}</p>
 }
 
-export { StreamingResponse }
+export { StreamingResponse, parseInline }
 export default StreamingResponse

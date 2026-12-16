@@ -284,3 +284,42 @@ def test_overlapping_queries_keep_repository_revision_and_evidence():
                     "query": "Explain app.py", "repo_url": "team/alpha", "repo_revision": "b" * 40,
                 })
                 assert mismatch.status_code == 409
+
+
+def test_version_endpoint_commit_header_and_final_secret_output_filter():
+    version_resp = client.get("/version")
+    assert version_resp.status_code == 200
+    assert version_resp.json()["commit"]
+    assert version_resp.headers.get("x-repomind-commit") == version_resp.json()["commit"]
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json()["commit"] == version_resp.json()["commit"]
+
+    prepared = {
+        "repo_name": "team/alpha", "repo_revision": "a" * 40, "repo_path": ".",
+    }
+    leaked_report = (
+        "Firebase key AIzaSyDummyFirebaseKey1234567890, appId 1:1234567890:web:abc123def456, "
+        "AWS AKIAIOSFODNN7EXAMPLE, Bearer my_secret_bearer_token_12345"
+    )
+    leaked_sources = [{
+        "number": 1, "path": "src/firebase.js", "first": 1, "last": 2,
+        "purpose": "Config with AIzaSyDummyFirebaseKey1234567890",
+        "snippet": "const key = 'AIzaSyDummyFirebaseKey1234567890';",
+        "url": f"https://github.com/team/alpha/blob/{'a' * 40}/src/firebase.js#L1-L2",
+    }]
+    with (
+        _signed_in(),
+        patch.dict("os.environ", {"REPOMIND_DEMO_REPOS": "team/alpha"}),
+        patch("app.api.routes.prepare_query_repo", return_value=prepared),
+        patch("app.api.routes.repomind_graph.invoke", return_value={"final_report": leaked_report, "answer_sources": leaked_sources}),
+    ):
+        resp = client.post("/query", json={"query": "Explain config", "repo_url": "team/alpha", "repo_revision": "a" * 40})
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "AIzaSy" not in body["report"]
+        assert "1:1234567890:web:abc123def456" not in body["report"]
+        assert "AKIAIOSFODNN7EXAMPLE" not in body["report"]
+        assert "my_secret_bearer_token_12345" not in body["report"]
+        assert "AIzaSy" not in body["answer_sources"][0]["snippet"]
+        assert "AIzaSy" not in body["answer_sources"][0]["purpose"]

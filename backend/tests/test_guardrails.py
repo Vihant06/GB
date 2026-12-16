@@ -41,6 +41,26 @@ def test_firebase_secret_redaction():
     assert "[REDACTED_APP_ID]" in redacted
 
 
+def test_comprehensive_secret_redaction_classes():
+    jwt_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+    aws_key = "AKIAIOSFODNN7EXAMPLE"
+    aws_secret = "aws_secret_access_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    gh_token = "github_pat_11AAAAAA0123456789_abcdef1234567890"
+    bearer = "Bearer super_secret_token_value_123456"
+    private_key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtestkeydata\n-----END RSA PRIVATE KEY-----"
+    sample = "\n".join([jwt_token, aws_key, aws_secret, gh_token, bearer, private_key])
+    redacted, count = redact_secrets(sample)
+    assert count >= 6
+    for secret in (jwt_token, aws_key, "wJalrXUtnFEMI", gh_token, "super_secret_token_value_123456", "MIIEowIBAAKCAQEAtestkeydata"):
+        assert secret not in redacted
+    assert "[REDACTED_JWT]" in redacted
+    assert "[REDACTED_AWS_KEY]" in redacted
+    assert "[REDACTED_AWS_SECRET]" in redacted
+    assert "[REDACTED_GITHUB_TOKEN]" in redacted
+    assert "[REDACTED_TOKEN]" in redacted
+    assert "[REDACTED_PRIVATE_KEY]" in redacted
+
+
 def test_ssrf_url_validation():
     # Loopback and private
     valid, _ = validate_external_url("http://localhost:8000")

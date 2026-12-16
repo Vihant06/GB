@@ -219,7 +219,11 @@ def workflow_evidence(query):
             "data",
             r"tokenizer = .*from_pretrained",
             r"val_dataset = .*\.dataset",
-            "Input — processed examples and tokenizer. Output — training and validation datasets. Purpose — prepare separate samples for learning and validation.",
+            lambda s: (
+                "Input — processed examples and tokenizer"
+                + (" (via create_dataloaders)" if "create_dataloaders" in s else "")
+                + ". Output — training and validation datasets. Purpose — prepare separate samples for learning and validation."
+            ),
         )
         span(
             "metrics",
@@ -249,7 +253,7 @@ def workflow_evidence(query):
             r"trainer.save_model\(",
             r"tokenizer.save_pretrained\(",
             lambda s: (
-                "Input — trained parameters and tokenizer. Output — saved artifacts. Purpose — reuse them for prediction.\n\n~~~python\n"
+                "Input — trained parameters and tokenizer. Output — saved artifacts (trainer.save_model / tokenizer.save_pretrained). Purpose — reuse them for prediction.\n\n~~~python\n"
                 + dedent(s)
                 + "\n~~~"
             ),

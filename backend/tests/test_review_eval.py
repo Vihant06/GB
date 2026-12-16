@@ -124,6 +124,10 @@ def _binding(event, root, revision, allow_general=False):
     entries = re.findall(r"^- \[(\d+)\. .*?\]\((https://github\.com/[^)]+)\)", footer, flags=re.M)
     expected = [(str(item["number"]), item["url"]) for item in sources]
     assert list(dict.fromkeys(chips)) == entries == expected
+    assert all(
+        len(re.findall(r"\[\d+\]\(https://github\.com/", paragraph)) <= 3
+        for paragraph in body.split("\n\n") if paragraph
+    )
     assert all(re.search(r"\[\d+\]\(https://github\.com/", paragraph)
                for paragraph in body.split("\n\n") if paragraph and not allow_general)
     found = {}
@@ -131,6 +135,7 @@ def _binding(event, root, revision, allow_general=False):
         path, start, end = item["path"], item["first"], item["last"]
         lines = (root / path).read_text(encoding="utf-8", errors="replace").splitlines()
         assert 1 <= start <= end <= len(lines)
+        assert (end - start + 1) <= 45, f"Overbroad citation range {path}:L{start}-L{end}"
         snippet = "\n".join(redact_secrets(line)[0] for line in lines[start - 1:end])
         assert item["snippet"] == snippet[:650]
         assert f"/blob/{revision}/" in item["url"]
@@ -160,10 +165,10 @@ def _review(repo, index, event, root):
             _covers(found, "src/infer.py", 42, 139)
             _covers(found, "app.py", 139)
         elif index == 1:
-            _includes(report, r"highest|maximiz|higher.*better", r"macro.?f1", r"validat")
+            _includes(report, r"highest|maximiz|higher.*better", r"macro.?f1", r"validat", r"create_dataloaders", r"save_model|save_pretrained")
             _covers(found, "src/train.py", 183, 200, 203, 220)
         elif index == 2:
-            _includes(report, r"train", r"validat", r"input|takes|receives", r"output|returns|produces", r"purpose|so that|to ")
+            _includes(report, r"train", r"validat", r"input|takes|receives", r"output|returns|produces", r"purpose|so that|to ", r"macro.?f1", r"logits")
             assert len(report.split("\n\n")) >= 4
             _covers(found, "src/train.py")
         elif index == 3:

@@ -1,4 +1,5 @@
 import {ExternalLink, Github, GitBranch, SquarePen} from 'lucide-react';
+import {formatRepoHeaderCount} from '../lib/repoState';
 import {RailSection, RepoTarget} from '../types/chat';
 import {Avatar} from './Avatar';
 
@@ -42,9 +43,11 @@ export function TopBar({
             <span className="font-mono text-xs font-semibold text-[#111111] dark:text-[#ECEBE4] max-w-[140px] sm:max-w-[220px] truncate">
               {activeRepo.name}
             </span>
-            <span className="font-mono text-[10px] text-neutral-500 dark:text-[#A3A196] hidden sm:inline">
-              ({activeRepo.filesCount || activeRepo.pythonFilesCount || 0} files)
-            </span>
+            {formatRepoHeaderCount(activeRepo) && (
+              <span className="font-mono text-[10px] text-neutral-500 dark:text-[#A3A196] hidden sm:inline">
+                {formatRepoHeaderCount(activeRepo)}
+              </span>
+            )}
             <a
               href={activeRepo.url}
               target="_blank"

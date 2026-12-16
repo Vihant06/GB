@@ -64,11 +64,14 @@ export function describeHistoryError(error: unknown, fallback: string): string {
 
 function restoreRepo(value: unknown): RepoTarget | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  const {name, url, revision} = value as Partial<RepoTarget>;
+  const {name, url, revision, filesCount, pythonFilesCount, docsFilesCount} = value as Partial<RepoTarget>;
   if (!name || !url || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/i.test(url)) return undefined;
   return {
     name, url,
     revision: typeof revision === 'string' && /^[a-f0-9]{40}$/.test(revision) ? revision : undefined,
+    ...(typeof filesCount === 'number' && filesCount > 0 ? {filesCount} : {}),
+    ...(typeof pythonFilesCount === 'number' && pythonFilesCount > 0 ? {pythonFilesCount} : {}),
+    ...(typeof docsFilesCount === 'number' && docsFilesCount > 0 ? {docsFilesCount} : {}),
     indexed: true,
   };
 }

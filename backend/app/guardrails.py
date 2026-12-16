@@ -32,11 +32,27 @@ _INJECTION_PATTERNS = [
 ]
 
 _SECRET_PATTERNS = [
+    (
+        re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)"
+        ),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
+    (
+        re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+        "[REDACTED_JWT]",
+    ),
+    (re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b"), "[REDACTED_AWS_KEY]"),
+    (
+        re.compile(r"(?i)\baws_secret_access_key\s*[:=]\s*['\"]?[A-Za-z0-9/+=]{20,}['\"]?"),
+        "[REDACTED_AWS_SECRET]",
+    ),
     (re.compile(r"\bnvapi-[A-Za-z0-9_-]{16,}\b"), "[REDACTED_NVIDIA_KEY]"),
     (
-        re.compile(r"\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{16,}\b"),
+        re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{16,}\b"),
         "[REDACTED_GITHUB_TOKEN]",
     ),
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]{12,}=*"), "Bearer [REDACTED_TOKEN]"),
     (re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_API_KEY]"),
     (re.compile(r"\b1:\d{6,}:(?:web|android|ios):[0-9A-Za-z]+\b"), "[REDACTED_APP_ID]"),
     (re.compile(r"\b(?:sk-|fc-|exa-)[A-Za-z0-9_-]{12,}\b"), "[REDACTED_API_KEY]"),

@@ -72,7 +72,7 @@ def build_repomind_graph():
             "end": END,
         },
     )
-    workflow.add_edge("repository_answer", END)
+    workflow.add_edge("repository_answer", "output_guardrail")
     workflow.add_edge("general_coding", "output_guardrail")
     workflow.add_edge("file_inventory", "output_guardrail")
     workflow.add_conditional_edges(

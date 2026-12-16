@@ -22,10 +22,11 @@ from fastapi.responses import StreamingResponse
 
 from app.api.deps import demo_repositories, get_actor_identity
 from app.budget import get_current_budget, request_budget_scope
-from app.config import BASE_DIR, DB_PATH, RepositorySnapshot, get_repo_full_name, get_repo_root, repository_scope
+from app.config import BASE_DIR, DB_PATH, RepositorySnapshot, get_build_commit, get_repo_full_name, get_repo_root, repository_scope
 from app.database import connect_sqlite, init_db, reserve_repository_slot
 from app.graph.nodes import input_guardrail_node, reset_token_callback, set_token_callback
 from app.graph.workflow import repomind_graph
+from app.guardrails import redact_secrets
 from app.repo_manager import clone_and_index_repo, get_active_repo_info, parse_github_url, prepare_query_repo
 from app.schemas import (
     HealthResponse,
@@ -136,6 +137,25 @@ async def index_repository(request: RepoIndexRequest, actor_id: str = Depends(ge
         ) from e
 
 
+def _redact_answer_sources(sources: list[dict]) -> list[dict]:
+    cleaned = []
+    for source in sources or []:
+        item = dict(source)
+        if isinstance(item.get("purpose"), str):
+            item["purpose"] = redact_secrets(item["purpose"])[0]
+        if isinstance(item.get("snippet"), str):
+            item["snippet"] = redact_secrets(item["snippet"])[0]
+        cleaned.append(item)
+    return cleaned
+
+
+@router.get("/version")
+async def version_info():
+    """Return deployed build metadata including commit SHA."""
+    commit = get_build_commit()
+    return {"version": "1.0.0", "commit": commit, "short_commit": commit[:7]}
+
+
 @router.get("/health", response_model=HealthResponse)
 async def health_check():
     """Health check endpoint: verifies database readiness and repository availability."""
@@ -162,6 +182,7 @@ async def health_check():
         repo_available=repo_available,
         database_ready=db_ready,
         version="1.0.0",
+        commit=get_build_commit(),
     )
 
 
@@ -251,7 +272,7 @@ async def execute_query(
                 detail="An internal error occurred during query execution.",
             )
 
-        report = result.get("final_report", "")
+        report = redact_secrets(result.get("final_report", ""))[0]
         raw_logs_str = " ".join(result.get("trace_logs", []))
         status_val = "completed"
         if "[Rate Limiter]" in raw_logs_str and "limit" in report.lower():
@@ -271,7 +292,7 @@ async def execute_query(
             query=request.query,
             repo_revision=snapshot.revision,
             report=report,
-            answer_sources=result.get("answer_sources", []),
+            answer_sources=_redact_answer_sources(result.get("answer_sources", [])),
             trace_logs=[_sanitize_log(l) for l in result.get("trace_logs", [])],
             usage=usage,
             status=status_val,
@@ -431,6 +452,9 @@ async def stream_query(
                                     "message": "Checking the sources",
                                 },
                             )
+
+                final_report = redact_secrets(final_report)[0] if final_report else final_report
+                answer_sources = _redact_answer_sources(answer_sources)
 
                 # 2. Fallback token stream if no live synthesis tokens were emitted (e.g. guardrail or mock)
                 if final_report and not streamed_live_tokens and not answer_sources:

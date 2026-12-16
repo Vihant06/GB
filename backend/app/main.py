@@ -22,6 +22,7 @@ from app.config import (
     GITHUB_TOKEN,
     REPO_FULL_NAME,
     REPO_ROOT,
+    get_build_commit,
     get_masked_key,
 )
 from app.database import init_db
@@ -87,6 +88,12 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def add_build_commit_header(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-RepoMind-Commit"] = get_build_commit()
+        return response
 
     # Global unhandled exception handler to prevent leaking internal traces
     @app.exception_handler(Exception)

@@ -8,6 +8,7 @@ import {VisualSidebarRail} from './components/VisualSidebarRail';
 import {SavedChats} from './components/SavedChats';
 import {AuthPage, type AuthMode} from './components/AuthPage';
 import {deleteSavedChat, describeHistoryError, listSavedChats, loadSavedMessages, renameSavedChat, saveChatMessage, savedChatRepo, supabase, workspaceAuthHeaders, type HistoryTarget, type SavedChat} from './lib/chatHistory';
+import {mergeRepoTarget, rememberRepoCounts, type RepoFileCounts} from './lib/repoState';
 import {INITIAL_CHAT_SESSION} from './data/chatData';
 import {
   AnswerSource,
@@ -78,6 +79,7 @@ export default function App() {
   const historyQueue = useRef(Promise.resolve());
   const deletedChats = useRef(new Set<string>());
   const openRequest = useRef(0);
+  const repoStatsRef = useRef<Record<string, RepoFileCounts>>({});
 
   useEffect(() => {
     const syncAuthMode = () => setAuthMode(currentAuthMode());
@@ -162,10 +164,11 @@ export default function App() {
       if (accountIdRef.current !== userId || openRequest.current !== request || deletedChats.current.has(chat.id)) return;
       abortControllerRef.current?.abort();
       setIsTyping(false);
-      const target = messages.length ? messages[messages.length - 1].repoTarget : savedChatRepo(chat);
-      conversationRef.current = {id: chat.id, userId, title: chat.title, repo: savedChatRepo(chat), persisted: true};
-      setActiveRepo(target ?? null);
-      setSession({...INITIAL_CHAT_SESSION, id: chat.id, messages, repoTarget: target});
+      const rawTarget = messages.length ? messages[messages.length - 1].repoTarget : savedChatRepo(chat);
+      const target = mergeRepoTarget(rawTarget, activeRepo, repoStatsRef.current);
+      conversationRef.current = {id: chat.id, userId, title: chat.title, repo: target ?? savedChatRepo(chat), persisted: true};
+      setActiveRepo(target);
+      setSession({...INITIAL_CHAT_SESSION, id: chat.id, messages, repoTarget: target ?? undefined});
       if (!window.matchMedia('(min-width: 640px)').matches) setShowSavedChats(false);
       setActiveSection('Chat');
     } catch (error) {
@@ -220,6 +223,7 @@ export default function App() {
               docsFilesCount: data.docs_files_count || 0,
               indexed: true,
             };
+            rememberRepoCounts(repoStatsRef.current, target);
             setActiveRepo(target);
             setSession((prev) => ({...prev, repoTarget: target}));
           }
@@ -267,7 +271,7 @@ export default function App() {
         docsFilesCount: data.docs_files_count,
         indexed: true,
       };
-
+      rememberRepoCounts(repoStatsRef.current, target);
       setActiveRepo(target);
       setSession((prev) => ({...prev, repoTarget: target}));
       setRailNotice(`Repository ${data.repo_name} linked (${data.total_files_count || data.python_files_count} files).`);

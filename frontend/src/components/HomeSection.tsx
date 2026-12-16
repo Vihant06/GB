@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {HOME_PROMPT_SUGGESTIONS, SAMPLE_ATTACHMENTS} from '../data/chatData';
+import {formatRepoHomeSummary} from '../lib/repoState';
 import {PromptSuggestion, RepoTarget} from '../types/chat';
 
 interface HomeSectionProps {
@@ -183,9 +184,7 @@ export function HomeSection({
                     </a>
                   </div>
                   <p className="font-mono text-[11px] text-neutral-600 dark:text-[#A3A196] truncate">
-                    {(activeRepo.pythonFilesCount && activeRepo.pythonFilesCount > 0)
-                      ? `${activeRepo.pythonFilesCount} Python files indexed · AST & RAG ready`
-                      : `${activeRepo.filesCount || 0} code files indexed · AST & RAG ready`}
+                    {formatRepoHomeSummary(activeRepo)}
                   </p>
                 </div>
               </div>

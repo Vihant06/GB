@@ -195,3 +195,104 @@ def test_retrieve_follows_cross_file_calls_and_prioritizes_rules_and_save_step()
     key_paths = [p.path for p in key_files.values()]
     assert key_paths.index("src/App.jsx") < key_paths.index("package.json")
     assert key_paths.index("firestore.rules") < key_paths.index("package.json")
+
+
+HELD_OUT_SOFTWARE_CONCEPTS = [
+    "what is a cache condition",
+    "explain code review",
+    "what is a status page",
+    "what is an auth token",
+    "define dependency injection",
+    "what is state management",
+    "explain error handling",
+    "what is a build pipeline",
+    "define database indexing",
+    "what is route guarding",
+    "what is input validation",
+    "explain unit testing",
+    "what is a service layer",
+    "define batch processing",
+    "what is environment configuration",
+]
+
+HELD_OUT_REPO_QUESTIONS = [
+    "How does session expiry get enforced in this project?",
+    "Trace where attendance submission writes to Firestore.",
+    "What happens when location permission is denied by the browser?",
+    "Which routes are restricted to instructor accounts?",
+    "How are active check-in windows closed or ended?",
+    "Where are user roles resolved after sign-in?",
+    "How does the dashboard compute attendance percentages?",
+    "What rules govern student read access in security configuration?",
+    "Which component renders the session code view?",
+    "How does the trainer configure early stopping patience?",
+    "Where are inference predictions mapped back to sentiment labels?",
+    "How does language detection handle unsupported input text?",
+    "What preprocessing cleans text before tokenization?",
+    "Where are validation metrics aggregated during each epoch?",
+    "How are dataset splits balanced before training?",
+]
+
+
+@pytest.mark.parametrize("prompt", HELD_OUT_SOFTWARE_CONCEPTS)
+def test_held_out_overlapping_software_concepts_route_without_repo_citations(prompt):
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+    overlapping_files = {
+        "src/status_page.py": ["def check_cache_condition(): return True"],
+        "src/auth_token.py": ["def validate_input(): pass"],
+        "src/service_layer.py": ["def handle_error(): pass"],
+        "src/build_pipeline.py": ["def run_batch_processing(): pass"],
+    }
+    plan = answer.AnswerPlan(intent="repo", high_confidence=False, reason="", parts=[], suggested_questions=[])
+    intent = answer.SoftwareIntentCheck(is_general_software=True, reason="General software engineering concept")
+    explanation = answer.SoftwareExplanation(explanation=f"{prompt} refers to a general engineering practice.")
+    with (
+        patch.object(answer, "_read_checkout", return_value=(list(overlapping_files), overlapping_files)),
+        patch.object(answer, "_ask", side_effect=[plan, intent, explanation]),
+    ):
+        payload = answer.answer_from_checkout(snapshot, prompt, "", object(), object())
+    assert payload["final_report"].strip()
+    assert not payload.get("answer_sources")
+
+
+@pytest.mark.parametrize("prompt", HELD_OUT_REPO_QUESTIONS)
+def test_held_out_repo_questions_retrieve_and_cite_repository(prompt):
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+    files = {
+        "src/session.py": ["def check_expiry(session): return session.expired"],
+        "firestore.rules": ["match /sessions/{id} { allow read: if request.auth != null; }"],
+    }
+    plan = answer.AnswerPlan(intent="repo", high_confidence=True, reason="", parts=[], suggested_questions=[])
+    drafted = answer.Draft(statements=[statement("Verified behavior in source.", binding(1, 1, 1))])
+    accepted = answer.ClaimAudit(checks=[answer.ClaimCheck(statement=1, supported=True, reason="Supported")])
+    with (
+        patch.object(answer, "_read_checkout", return_value=(list(files), files)),
+        patch.object(answer, "_ask", side_effect=[plan, drafted, drafted, accepted]),
+    ):
+        payload = answer.answer_from_checkout(snapshot, prompt, "", object(), object())
+    assert payload.get("answer_sources")
+    assert "### Sources" in payload["final_report"]
+
+
+def test_latency_budget_triggers_fast_fallback_without_hanging(feature):
+    import time
+
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+
+    def slow_ask(*args, **kwargs):
+        time.sleep(2.0)
+        return answer.AnswerPlan(intent="repo", high_confidence=True, reason="", parts=[], suggested_questions=[])
+
+    start = time.monotonic()
+    with (
+        patch.object(answer, "_read_checkout", return_value=([feature.path], {feature.path: feature.lines})),
+        patch.object(answer, "_retrieve", return_value={1: feature}),
+        patch.object(answer, "_ask", side_effect=slow_ask),
+    ):
+        payload = answer.answer_from_checkout(
+            snapshot, "How does geofence radius work?", "", object(), object(), latency_budget_s=0.5
+        )
+    elapsed = time.monotonic() - start
+    assert elapsed < 1.5
+    assert payload["final_report"].strip()
+    assert payload.get("answer_sources")

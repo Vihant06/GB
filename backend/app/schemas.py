@@ -87,6 +87,7 @@ class HealthResponse(BaseModel):
     repo_available: bool
     database_ready: bool
     version: str = "1.0.0"
+    commit: str = "unknown"
 
 
 class SSEEventData(BaseModel):

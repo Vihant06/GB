@@ -260,3 +260,24 @@ def get_masked_key(key: str) -> str:
     if len(key) <= 8:
         return "***"
     return f"{key[:4]}...{key[-4:]}"
+
+
+def get_build_commit() -> str:
+    """Return the deployed Git commit SHA from environment variables or local git checkout."""
+    for env_name in (
+        "RENDER_GIT_COMMIT",
+        "VERCEL_GIT_COMMIT_SHA",
+        "REPOMIND_COMMIT_SHA",
+        "COMMIT_SHA",
+        "GIT_COMMIT",
+    ):
+        value = (os.getenv(env_name) or "").strip()
+        if value:
+            return value
+    try:
+        from git import Repo
+
+        with Repo(BASE_DIR.parent, search_parent_directories=True) as repo:
+            return repo.head.commit.hexsha
+    except Exception:
+        return "unknown"
