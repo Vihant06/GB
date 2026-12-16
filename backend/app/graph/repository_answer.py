@@ -728,8 +728,9 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     defined_symbols = _defined_symbols(files)
     raw_q_tokens = {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", question)}
     named_symbol = bool(raw_q_tokens & defined_symbols)
+    follow_up_step = bool(context and re.search(r"\b(?:each\s+step|step[- ]by[- ]step|walk\s*(?:me\s+)?through)\b", question, re.I))
     software = False
-    if len(question.split()) > 2 and not has_repo_deictic and not definite_repo_noun and not named_file and not named_symbol:
+    if len(question.split()) > 2 and not has_repo_deictic and not definite_repo_noun and not named_file and not named_symbol and not follow_up_step:
         if plan.intent == "software" and (explicit_software or generic_definition):
             software = True
         elif plan.intent != "unrelated" and (explicit_software or generic_definition):
@@ -789,7 +790,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         "[Repository Answer] Retrieved %d passages for %s: %s",
         len(passages), snapshot.name, [(k, p.path, p.first, p.last) for k, p in passages.items()],
     )
-    if overview_requested or re.search(r"\b(?:backend|through\s+repo|explain\s+it|which\s+files|overview|tell\s+me\s+about|security|rules|auth)\b", question, re.I):
+    if overview_requested or re.search(r"\b(?:backend|through\s+repo|explain\s+it|which\s+files|overview|tell\s+me\s+about|security|rules|auth|firebase)\b", question, re.I):
         for must_path in sorted(p for p in files if p.endswith(".rules") or Path(p).stem.lower() in {"app", "firebase"}):
             if not any(p.path == must_path for p in passages.values()) and files[must_path]:
                 passages[len(passages) + 1] = Passage(must_path, 1, files[must_path][:45])
