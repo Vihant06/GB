@@ -233,7 +233,7 @@ def workflow_evidence(query):
                 "Input — validation logits and labels. Output — "
                 + ", ".join(dict.fromkeys(re.findall(r'"(\w+)"\s*:', s)))
                 + ". Purpose — compare argmax predictions to labels using "
-                + ", ".join(re.findall(r"average=['\"](\w+)", s))
+                + ", ".join(dict.fromkeys(re.findall(r"average=['\"](\w+)", s)))
                 + " averaging."
                 if "argmax" in s and "average=" in s
                 else None

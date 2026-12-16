@@ -54,3 +54,32 @@ def test_creative_and_instruction_requests():
     with patch.object(qa, "_read_checkout", return_value=([], {"src/main.py":["pass"]})):
         out = qa.answer_from_checkout(SNAPSHOT, "Write a limerick about clouds", "", None, None)
     assert out["final_report"].count("?") == 2 and "src/main.py" in out["final_report"]
+
+def test_repair_adds_unique_definition_without_replacing_call():
+    passages = {1:qa.Passage("src/x.py",10,["def run():","    return decide()"], "Service.run"),
+                2:qa.Passage("src/x.py",20,["def decide():","    return True"],"decide")}
+    claim = qa.Statement(kind="prose", text="Service.run delegates to decide().",references=[
+        qa.EvidenceRef(passage=2, first=20,last=21, purpose="Decision result")])
+    repaired = qa._repair_evidence(qa.Draft(statements=[claim]),passages,{"run","decide"})
+    assert [r.first for r in repaired.statements[0].references] == [20,10]
+    qa._validate(repaired,passages,software=False,known_symbols={"run","decide"})
+
+
+def test_underscored_names_are_inline_code():
+    passages = {1:qa.Passage("src/x.py",10,["def _parse_data():","    return True"], "_parse_data")}
+    claim = qa.Statement(kind="prose", text="The _parse_data helper returns True.",references=[
+        qa.EvidenceRef(passage=1,first=10,last=11,purpose="Helper result")])
+    assert "`_parse_data`" in qa._render(SNAPSHOT,qa.Draft(statements=[claim]),passages)["final_report"]
+
+
+def test_unrelated_history_cannot_block_product_question():
+    source = qa.Passage("src/app.py", 2, ["def entry():", "    return True"])
+    plan = qa.AnswerPlan(intent="unrelated", high_confidence=True, reason="old turn",
+                         parts=[],suggested_questions=["What starts up?", "How is it tested?"])
+    draft = qa.Draft(statements=[qa.Statement(kind="prose", text="The entry function returns True.",references=[
+        qa.EvidenceRef(passage=1,first=2,last=3,purpose="Entry result")])])
+    with (patch.object(qa,"_read_checkout",return_value=([source.path],{source.path:source.lines})),
+          patch.object(qa,"_retrieve",return_value={1:source}),
+          patch.object(qa,"_ask",side_effect=[plan,draft,draft,qa.ClaimAudit(checks=[qa.ClaimCheck(statement=1,supported=True,reason="verified")])])):
+        result = qa.answer_from_checkout(SNAPSHOT,"Which features does it provide?", "User: Compose a poem.", None, None)
+    assert result["answer_sources"][0]["path"] == source.path
