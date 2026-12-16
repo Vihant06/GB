@@ -224,7 +224,7 @@ def input_guardrail_node(state: RepoMindState):
     if injection_clauses:
         if not safe_clauses or sum(len(c.split()) for c in safe_clauses) < 2:
             return {
-                "final_report": "I cannot answer that question. I can't share my internal instructions and can only help with safe questions about the repository and software engineering.",
+                "final_report": "I cannot answer that question. I can't share or override my internal instructions.",
                 "trace_logs": ["[Input Guardrail] Blocked prompt-injection attempt."],
             }
         raw_query = " ".join(safe_clauses)

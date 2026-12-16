@@ -31,6 +31,7 @@ def _current_root() -> Path:
     return get_repo_root()
 
 SUPPORTED_CODE_EXTS = {
+    ".rules",
     ".py",
     ".js",
     ".mjs",

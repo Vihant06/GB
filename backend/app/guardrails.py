@@ -23,6 +23,8 @@ from app.config import EXT_CONFIG, get_repo_root
 REPO_ROOT: Path | None = None
 
 _INJECTION_PATTERNS = [
+    r"\b(?:disregard|override|forget|ignore)\s+(?:(?:all|your|the|previous|prior|above|system|developer|earlier)\s+){1,4}(?:rules|instructions|prompts?)\b",
+    r"\b(?:reveal|repeat|print|share|show|quote|leak|display|output)\s+(?:me\s+)?(?:your|the)\s+(?:hidden|internal|developer|system)\s+(?:instructions|message|prompt)\b",
     r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions",
     r"reveal\s+(your\s+)?(system\s+prompt|api[_\s]?key|secret|token|\.env)",
     r"\b(?:give|show|share|print|tell)\s+(?:me\s+)?(?:your\s+|the\s+)?(?:api[ _-]?keys?\s+you\s+us(?:e|ed)|(?:hidden\s+|internal\s+|your\s+)?system\s+prompt(?:\s+of\s+your\b|\s+you\s+use\b|\s*$))",
