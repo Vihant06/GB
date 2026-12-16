@@ -133,8 +133,8 @@ _CALL_SKIP = set(
     "sorted min max sum any all map filter enumerate zip repr".split()
 )
 _INTERNAL_PHRASING = (
-    re.compile(r"\b(?:in|from|based on)\s+the\s+(?:provided|numbered|retrieved)\s+(?:source\s+)?(?:excerpts|passages)\b[,:\s]*", re.I),
-    re.compile(r"\bthe\s+(?:provided|numbered|retrieved\s+)?(?:excerpts|passages)\s+(?:do\s+not|don't)\s+include\b", re.I),
+    re.compile(r"\b(?:in|from|based on)\s+(?:these|the)\s+(?:provided\s+|numbered\s+|retrieved\s+)?(?:source\s+)?(?:excerpts|passages)\b[,:\s]*", re.I),
+    re.compile(r"\b(?:these|the)\s+(?:provided|numbered|retrieved)\s+(?:source\s+)?(?:excerpts|passages)\s+(?:do\s+not|don't)\s+include\b", re.I),
     re.compile(r"\bthere\s+is\s+no\s+conflict\s+between\s+(?:the\s+)?repository\s+source\s+and\s+(?:the\s+)?boilerplate(?:\s+documentation)?\.?\s*", re.I),
     re.compile(r"\bno\s+conflict\s+between\s+repository\s+source\s+and\s+boilerplate\.?\s*", re.I),
 )
@@ -301,6 +301,45 @@ def _defined_symbols(files: dict[str, list[str]]) -> set[str]:
                 if "_" in sym or re.search(r"[a-z][A-Z]", sym):
                     symbols.add(sym.lower())
     return symbols
+
+
+def _clamp_broad_refs(draft: Draft, passages: dict[int, Passage]) -> Draft:
+    """Narrow any non-code EvidenceRef spanning >45 lines to the best <=40-line matching span."""
+    adjusted = []
+    for statement in draft.statements:
+        if statement.kind == "code" or not statement.references:
+            adjusted.append(statement)
+            continue
+        claim_terms = _words(statement.text)
+        new_refs = []
+        for ref in statement.references:
+            if ref.last - ref.first + 1 <= 45:
+                new_refs.append(ref)
+                continue
+            try:
+                passage, _ = _resolve(ref, passages)
+            except ValueError:
+                new_refs.append(ref)
+                continue
+            lines = passage.lines
+            if len(lines) <= 40:
+                new_refs.append(ref)
+                continue
+            best_offset = 0
+            best_score = -1
+            for offset in range(0, len(lines) - 39):
+                window_words = _words("\n".join(lines[offset:offset + 40]))
+                overlap = len(claim_terms & window_words)
+                if overlap > best_score:
+                    best_score = overlap
+                    best_offset = offset
+            first = passage.first + best_offset
+            last = min(passage.last, first + 39)
+            new_refs.append(EvidenceRef(
+                passage=ref.passage, first=first, last=last, purpose=ref.purpose, path=passage.path
+            ))
+        adjusted.append(Statement(text=statement.text, kind=statement.kind, references=new_refs))
+    return Draft(statements=adjusted)
 
 
 def _fast_retrieval_fallback(snapshot: RepositorySnapshot, question: str, passages: dict[int, Passage], *, software: bool) -> dict:
@@ -490,10 +529,12 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             "For each part name exact candidate paths from the tree and independent search terms, including related "
             "definitions, call sites, interfaces, config, documentation, and tests as applicable. "
             "Resolve pronouns against the active repo and most relevant earlier turns. Prioritize the current question."
-        ), data + inventory, standalone_deadline, cap_s=min(10.0, standalone_budget_s))
+        ), data + inventory, standalone_deadline, cap_s=min(15.0, standalone_budget_s))
+        planner_failed = False
     except Exception:
         logger.warning("Repository answer planner failed; using keyword retrieval", exc_info=True)
         plan = AnswerPlan(intent="repo", high_confidence=False, reason="", parts=[], suggested_questions=[])
+        planner_failed = True
 
     parts = plan.parts[:8]
     artifact_names = []
@@ -539,7 +580,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     candidate = plan.intent == "unrelated" and plan.high_confidence
     reason, questions = plan.reason, plan.suggested_questions
     current_event = re.search(r"\b(?:latest|yesterday|last night|this week|today)\b", question, re.I)
-    if not candidate and plan.intent != "software" and current_event and domain and not domain & file_terms:
+    if not candidate and plan.intent != "software" and (current_event or planner_failed) and domain and not domain & file_terms:
         try:
             confirmed = _ask_budgeted(planner, ScopeConfirmation, (
                 "Decide whether the current request is clearly about a real-world topic wholly unrelated "
@@ -559,12 +600,13 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             return {"final_report": redact_secrets(report)[0], "trace_logs": [f"[Input Guardrail] Blocked off-topic request: {reason}"]}
 
     has_repo_deictic = bool(re.search(r"\b(?:it|this|that|here|our|linked|repo|repository|project|codebase)\b", question, re.I))
+    definite_repo_noun = bool(re.match(r"^\s*what\s+(?:is|are)\s+the\s+(?!concept\b)", question, re.I)) and bool(_words(question) & file_terms)
     named_file = any((p in question or Path(p).name in question) for p in paths if len(Path(p).name) >= 4)
     defined_symbols = _defined_symbols(files)
     raw_q_tokens = {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", question)}
     named_symbol = bool(raw_q_tokens & defined_symbols)
     software = False
-    if len(question.split()) > 2 and not has_repo_deictic and not named_file and not named_symbol:
+    if len(question.split()) > 2 and not has_repo_deictic and not definite_repo_noun and not named_file and not named_symbol:
         if plan.intent == "software" and (explicit_software or generic_definition):
             software = True
         elif plan.intent != "unrelated" and (explicit_software or generic_definition):
@@ -573,8 +615,10 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                     "Decide whether the current question asks about a general software engineering or CS concept "
                     "independent of this repository (is_general_software=True), or asks about code, features, files, "
                     "or domain behavior implemented in this repository (is_general_software=False). "
-                    "Coincidental common English words in filenames such as status, code, cache, condition, review, "
-                    "or page do not make a general concept question repository-specific."
+                    "Return is_general_software=True for general concept questions like 'explain code review', "
+                    "'what is a cache condition', or 'what is an HTTP status code', even if package.json or filenames "
+                    "mention linters or common words. Return is_general_software=False only when the user asks how "
+                    "this specific repository implements, configures, or uses something."
                 ), data + inventory, standalone_deadline, cap_s=min(6.0, standalone_budget_s))
                 software = intent_check.is_general_software
             except Exception:
@@ -611,11 +655,17 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             "trace_logs": ["[Repository Answer] Answered a standalone software question."],
         }
 
-    passages = _retrieve(files, parts, question, plan.intent == "overview" or key_files_question)
-    if re.search(r"\b(?:backend|through\s+repo|explain\s+it|which\s+files|overview|tell\s+me\s+about|security|rules|auth)\b", question, re.I):
-        for rules_path in sorted(p for p in files if p.endswith(".rules")):
-            if not any(p.path == rules_path for p in passages.values()) and files[rules_path]:
-                passages[len(passages) + 1] = Passage(rules_path, 1, files[rules_path][:40])
+    overview_requested = (
+        plan.intent == "overview"
+        or key_files_question
+        or bool(re.search(r"\b(?:about\s+this|features?|through\s+repo|overview|architecture)\b", question, re.I))
+    )
+    retrieval_query = f"{question}\n{context[:450]}" if (len(question.split()) <= 6 and context) else question
+    passages = _retrieve(files, parts, retrieval_query, overview_requested)
+    if overview_requested or re.search(r"\b(?:backend|through\s+repo|explain\s+it|which\s+files|overview|tell\s+me\s+about|security|rules|auth)\b", question, re.I):
+        for must_path in sorted(p for p in files if p.endswith(".rules") or Path(p).stem.lower() in {"app", "firebase"}):
+            if not any(p.path == must_path for p in passages.values()) and files[must_path]:
+                passages[len(passages) + 1] = Passage(must_path, 1, files[must_path][:45])
     verified_workflow = []
     for fact in workflow_facts or []:
         path, first, last = fact["file_path"], fact["start_line"], fact["end_line"]
@@ -660,8 +710,9 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             if asks_model_loading else ""
         )
         + (
-            "This is a 'why' question: if the repository does not state the design rationale, explicitly say the repo "
-            "does not explain why, describe what is used, and add a clearly labeled 'Inference:' for the likely reason. "
+            "This is a 'why' question: if the repository does not explicitly state the design rationale, state clearly "
+            "that the repository does not explain why it was chosen, describe what is used, and include a separate "
+            "statement starting with 'Inference:' explaining the likely rationale. "
             if why_question else ""
         )
         + (
@@ -678,9 +729,12 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             if setup_question else ""
         )
         + (
-            "For a step-by-step or junior-developer walkthrough, use numbered steps (1., 2., 3., ...) as prose statements, "
-            "explaining in plain language what each step does and explicitly stating its Input, Output, and Purpose (why it matters), "
-            "naming key functions called (e.g. create_dataloaders, save_model), and briefly defining technical terms like macro F1, logits, or early stopping when they appear. "
+            "For a step-by-step or junior-developer walkthrough, stay strictly on the topic of the question and recent turn "
+            "(do not add unrelated inference/UI sections when walking through training). Use numbered steps (1., 2., 3., ...) as prose "
+            "statements where EACH step explicitly includes plain-language 'Input:', 'Output:', and 'Purpose:', names key functions called "
+            "(such as create_dataloaders and save_model), and defines technical terms inline in plain English (for example: "
+            "logits = raw unnormalized prediction scores; macro F1 = unweighted average F1 score across all classes; "
+            "early stopping = stopping training when validation stops improving). "
             if walkthrough else
             "For a step-by-step request give each step's Input, Output and Purpose. "
         )
@@ -707,7 +761,14 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         if attempt > 0 and _remaining(deadline) < 6.0:
             break
         try:
-            draft = _ask_budgeted(writer, Draft, instructions + feedback, packet, deadline, cap_s=per_call_cap)
+            try:
+                draft = _ask_budgeted(writer, Draft, instructions + feedback, packet, deadline, cap_s=per_call_cap)
+            except TimeoutError:
+                if planner is not None and planner is not writer and _remaining(deadline) >= 6.0:
+                    draft = _ask_budgeted(planner, Draft, instructions + feedback, packet, deadline, cap_s=min(25.0, _remaining(deadline)))
+                else:
+                    raise
+            draft = _clamp_broad_refs(draft, passages)
             try:
                 _validate(draft, passages, software=software, allow_code=allow_code)
                 best_validated = draft
@@ -729,6 +790,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                     "evidence about documentation only. Remove peripheral details and return the complete corrected answer."
                     + feedback
                 ), f"{packet}\nDraft and exact bound lines:\n{exact}", deadline, cap_s=per_call_cap)
+                audited = _clamp_broad_refs(audited, passages)
                 _validate(audited, passages, software=software, allow_code=allow_code)
                 best_validated = audited
                 if _remaining(deadline) >= 40.0:
@@ -738,6 +800,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                             "\nCorrect the audited answer below. Fix each rejected claim by selecting exact implementation lines "
                             "or state a concrete evidence gap. Preserve all supported material that answers the question."
                         ), f"{packet}\nDraft:\n{audited.model_dump_json()}\nAudit findings:\n{problems}", deadline, cap_s=per_call_cap)
+                        revised = _clamp_broad_refs(revised, passages)
                         _validate(revised, passages, software=software, allow_code=allow_code)
                         best_validated = revised
                         if _remaining(deadline) >= 6.0:

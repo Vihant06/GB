@@ -46,11 +46,9 @@ export function formatRepoHeaderCount(repo: RepoTarget): string | null {
 }
 
 export function formatRepoHomeSummary(repo: RepoTarget): string {
-  if (repo.pythonFilesCount && repo.pythonFilesCount > 0) {
-    return `${repo.pythonFilesCount} Python files indexed · AST & RAG ready`;
-  }
-  if (repo.filesCount && repo.filesCount > 0) {
-    return `${repo.filesCount} code files indexed · AST & RAG ready`;
+  const count = repo.filesCount || repo.pythonFilesCount || 0;
+  if (count > 0) {
+    return `${count} code files indexed · AST & RAG ready`;
   }
   return 'Repository linked · AST & RAG ready';
 }
