@@ -296,3 +296,98 @@ def test_latency_budget_triggers_fast_fallback_without_hanging(feature):
     assert elapsed < 1.5
     assert payload["final_report"].strip()
     assert payload.get("answer_sources")
+
+
+def test_trace_follows_multi_hop_chain_and_validates_named_symbols():
+    files = {
+        "src/sessions.py": [
+            "def resolve_redirects():",
+            "    return []",
+            "def send(self, request, timeout=None):",
+            "    adapter = self.get_adapter(url=request.url)",
+            "    r = adapter.send(request, timeout=timeout)",
+            "    return r",
+            "def get_adapter(self, url):",
+            "    return self.adapters[url]",
+        ],
+        "src/adapters.py": [
+            "def send(self, request, timeout=None):",
+            "    resp = conn.urlopen(timeout=timeout)",
+            "    return self.build_response(request, resp)",
+            "def build_response(self, req, resp):",
+            "    return Response()",
+        ],
+    }
+    retrieved = answer._retrieve(files, [], "trace send from call to result with timeout", False)
+    paths_and_text = "\n".join(f"{p.path}:{' '.join(p.lines)}" for p in retrieved.values())
+    assert "src/sessions.py" in paths_and_text
+    assert "src/adapters.py" in paths_and_text
+    assert "def get_adapter" in paths_and_text
+    assert "def build_response" in paths_and_text
+
+    # Mis-citing resolve_redirects (lines 1-2) for a claim naming get_adapter must fail _validate
+    bad_passage = answer.Passage("src/sessions.py", 1, files["src/sessions.py"])
+    bad_draft = answer.Draft(statements=[
+        statement("Session.get_adapter resolves the adapter.", binding(1, 1, 2)),
+    ])
+    with pytest.raises(ValueError, match="get_adapter"):
+        answer._validate(bad_draft, {1: bad_passage}, software=False, known_symbols={"get_adapter", "resolve_redirects"})
+
+
+def test_rule_extraction_test_enumeration_and_call_site_validation():
+    files = {
+        "src/sessions.py": [
+            "def should_strip_auth(self, old_url, new_url):",
+            "    if old_url.hostname != new_url.hostname:",
+            "        return True",
+            "    if old_url.scheme == 'https':",
+            "        return False",
+            "    return True",
+            "def send(self, request):",
+            "    r = dispatch_hook('response', hooks, r)",
+            "    return r",
+        ],
+        "src/hooks.py": [
+            "def dispatch_hook(key, hooks, hook_data):",
+            "    return hook_data",
+        ],
+        "tests/test_requests.py": [
+            "def test_should_strip_auth_downgrade():",
+            "    assert should_strip_auth('https://a', 'http://a')",
+        ],
+    }
+    rule_passages = answer._retrieve(files, [], "what rule governs should_strip_auth", False)
+    rule_text = "\n".join("\n".join(p.lines) for p in rule_passages.values())
+    assert "return True" in rule_text and "return False" in rule_text
+
+    test_passages = answer._retrieve(files, [], "which tests cover should_strip_auth", False)
+    assert any(p.path == "tests/test_requests.py" for p in test_passages.values())
+
+    callsite_passages = answer._retrieve(files, [], "where is dispatch_hook called", False)
+    assert any(p.path == "src/sessions.py" and any("dispatch_hook(" in l for l in p.lines) for p in callsite_passages.values())
+
+    def_only = answer.Passage("src/hooks.py", 1, files["src/hooks.py"])
+    bad_call_claim = answer.Draft(statements=[statement("dispatch_hook is called here.", binding(1, 1, 2))])
+    with pytest.raises(ValueError, match="Call-site claim"):
+        answer._validate(bad_call_claim, {1: def_only}, software=False, callsite_symbols={"dispatch_hook"})
+
+
+def test_mixed_intent_citation_policy_and_chain_source_numbering(feature):
+    snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
+    mixed_draft = answer.Draft(statements=[
+        statement("I can't share my internal instructions.", kind="general"),
+        statement("For trivia, ask about this repository instead.", kind="general"),
+        statement("Geofence checks radius against distance.", binding(1, 29, 30)),
+    ])
+    answer._validate(mixed_draft, {1: feature}, software=False, allow_mixed=True)
+    bad_mixed = answer.Draft(statements=[
+        statement("I can't share my internal instructions.", binding(1, 29, 30), kind="general"),
+    ])
+    with pytest.raises(ValueError, match="General-knowledge"):
+        answer._validate(bad_mixed, {1: feature}, software=False, allow_mixed=True)
+
+    # Sequential chain answers each restart source numbering at 1
+    for _ in range(3):
+        rendered = answer._render(snapshot, answer.Draft(statements=[statement("Check-in uses radius.", binding(1, 29, 30))]), {1: feature})
+        assert rendered["answer_sources"][0]["number"] == 1
+        assert "[1](" in rendered["final_report"]

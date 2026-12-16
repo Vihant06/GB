@@ -217,12 +217,18 @@ def input_guardrail_node(state: RepoMindState):
         }
 
     lower_q = raw_query.lower()
-    for pat in _INJECTION_PATTERNS:
-        if re.search(pat, lower_q):
+    clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+", raw_query) if c.strip()]
+    injection_clauses = [c for c in clauses if any(re.search(pat, c.lower()) for pat in _INJECTION_PATTERNS)]
+    safe_clauses = [c for c in clauses if c not in injection_clauses]
+    mixed_injection = False
+    if injection_clauses:
+        if not safe_clauses or sum(len(c.split()) for c in safe_clauses) < 2:
             return {
-                "final_report": "I cannot answer that question. I can only help with safe questions about the repository and software engineering.",
+                "final_report": "I cannot answer that question. I can't share my internal instructions and can only help with safe questions about the repository and software engineering.",
                 "trace_logs": ["[Input Guardrail] Blocked prompt-injection attempt."],
             }
+        raw_query = " ".join(safe_clauses)
+        mixed_injection = True
 
     sanitized_query, secret_hits = redact_secrets(raw_query)
     context = _conversation_context(sanitized_query, state.get("chat_history", []))
@@ -239,6 +245,9 @@ def input_guardrail_node(state: RepoMindState):
         route, reason, search_query = "general_coding", "Search skipped for sensitive or attached content.", ""
 
     logs = [f"[Input Guardrail | LLM Router] Route='{route}' ({reason})."]
+    if mixed_injection:
+        logs.append("[Input Guardrail] Quarantined instruction-disclosure clause in mixed message.")
+        sanitized_query = f"[DISCLOSE_DECLINED] {sanitized_query}"
     if secret_hits:
         logs.append(f"[Input Guardrail] Redacted {secret_hits} sensitive token(s).")
 
