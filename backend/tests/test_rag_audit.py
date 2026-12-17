@@ -83,3 +83,23 @@ def test_unrelated_history_cannot_block_product_question():
           patch.object(qa,"_ask",side_effect=[plan,draft,draft,qa.ClaimAudit(checks=[qa.ClaimCheck(statement=1,supported=True,reason="verified")])])):
         result = qa.answer_from_checkout(SNAPSHOT,"Which features does it provide?", "User: Compose a poem.", None, None)
     assert result["answer_sources"][0]["path"] == source.path
+
+
+def test_trace_call_map_keeps_comparison_owners_distinct():
+    lines = [
+        "class Rules:",
+        "    def filter(self, values):",
+        '        """Example: compare(values)."""',
+        "        return range_filter(values)",
+        "    def contains(self, value):",
+        "        return compare(value)",
+    ]
+    path = "src/rules.py"
+    passages = {
+        1: qa.Passage(path, 2, lines[1:4], "Rules.filter"),
+        2: qa.Passage(path, 5, lines[4:6], "Rules.contains"),
+    }
+    assert qa._trace_calls(passages, {path: lines}) == [
+        "Rules.filter calls range_filter | ID 1 line 4",
+        "Rules.contains calls compare | ID 2 line 6",
+    ]
