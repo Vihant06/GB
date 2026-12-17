@@ -1,0 +1,193 @@
+{
+  "wall_seconds": 43.872,
+  "timings": [
+    "stage=checkout_index elapsed=1.539s",
+    "stage=plan_and_setup elapsed=1.643s",
+    "stage=retrieval elapsed=0.632s",
+    "stage=TraceDraft attempt=1 elapsed=41.552s status=ok"
+  ],
+  "reference_policy_order": [
+    "default",
+    "False",
+    "True"
+  ],
+  "reference_outcomes": [
+    [
+      [
+        "1.1a1"
+      ],
+      [
+        "1.0"
+      ]
+    ],
+    [
+      [],
+      [
+        "1.0"
+      ]
+    ],
+    [
+      [
+        "1.1a1"
+      ],
+      [
+        "1.1a1",
+        "1.0"
+      ]
+    ]
+  ],
+  "required_spans_covered": [
+    false,
+    true,
+    true
+  ],
+  "answer": {
+    "final_report": "SpecifierSet.filter entry point signature accepts iterable, prereleases default None, and key default None. [1](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1444-L1449)\n\n- filter resolves prereleases=None using self.prereleases when self.prereleases is not None. [2](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1504-L1505)\n\n- filter slow path for arbitrary specifiers calls s.contains with prereleases=True for each spec, then returns `_apply_prereleases_filter`(matches, key, prereleases). [3](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1508-L1519)\n\n- filter non-arbitrary path obtains ranges via `self._get_ranges` when None, then calls filter_by_ranges(ranges, iterable, key, prereleases). [4](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1521-L1524)\n\n- filter empty SpecifierSet path returns `_apply_prereleases_filter`(iterable, key, prereleases). [5](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1526-L1527)\n\n- contains parses item via coerce_version when not already a Version. [6](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1387)\n\n- contains fast path rejects prereleases when version is prerelease and prereleases is False or (None and `self._prereleases` is False). [7](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1400-L1404)\n\n- contains fast path uses `_fast_match` per spec and returns True only if all match, otherwise falls back to ranges. [8](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1413-L1420)\n\n- contains falls back to self.filter([check_item], prereleases=prereleases) when not fast-path eligible. [9](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1426)\n\n- `_apply_prereleases_filter` with prereleases=None delegates to `_pep440_filter_prereleases`; True yields all matches; False drops parsed prereleases. [10](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L833-L842)\n\n- filter_by_ranges parses each item via key then coerce_version, skips prereleases when prereleases is False, and under None buffers prereleases unless a final appears or region admits them. [11](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L571-L577) [12](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L594-L605) [13](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L534-L536)\n\n- Difference from contains: filter slow path forces contains prereleases=True per spec and applies the caller's policy afterward via `_apply_prereleases_filter`, whereas contains fast path can reject prereleases directly based on its own prereleases argument. [14](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1514-L1515) [15](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1401-L1404)\n\n### Sources\n\n- [1. src/packaging/specifiers.py, lines 1444\u20131449](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1444-L1449) \u2014 defines filter parameters and defaults\n- [2. src/packaging/specifiers.py, lines 1504\u20131505](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1504-L1505) \u2014 conditional assignment of prereleases from instance attribute\n- [3. src/packaging/specifiers.py, lines 1508\u20131519](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1508-L1519) \u2014 arbitrary specifier branch and per-specifier contains calls\n- [4. src/packaging/specifiers.py, lines 1521\u20131524](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1521-L1524) \u2014 range acquisition and set-level filter delegation\n- [5. src/packaging/specifiers.py, lines 1526\u20131527](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1526-L1527) \u2014 empty set branch\n- [6. src/packaging/specifiers.py, line 1387](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1387) \u2014 version parsing in contains\n- [7. src/packaging/specifiers.py, lines 1400\u20131404](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1400-L1404) \u2014 prerelease rejection condition in contains fast path\n- [8. src/packaging/specifiers.py, lines 1413\u20131420](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1413-L1420) \u2014 per-specifier matching loop in contains\n- [9. src/packaging/specifiers.py, line 1426](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1426) \u2014 set-level decision delegation in contains\n- [10. src/packaging/specifiers.py, lines 833\u2013842](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L833-L842) \u2014 prerelease policy application after matching\n- [11. src/packaging/_ranges.py, lines 571\u2013577](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L571-L577) \u2014 parsing and False-prerelease skip in filter_by_ranges\n- [12. src/packaging/_ranges.py, lines 594\u2013605](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L594-L605) \u2014 None-prerelease buffering and final-release logic in filter_by_ranges\n- [13. src/packaging/_ranges.py, lines 534\u2013536](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L534-L536) \u2014 Definition of filter_by_ranges\n- [14. src/packaging/specifiers.py, lines 1514\u20131515](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1514-L1515) \u2014 filter forces prereleases=True in per-spec contains\n- [15. src/packaging/specifiers.py, lines 1401\u20131404](https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1401-L1404) \u2014 contains can reject prereleases directly",
+    "answer_sources": [
+      {
+        "number": 1,
+        "path": "src/packaging/specifiers.py",
+        "first": 1444,
+        "last": 1449,
+        "purpose": "defines filter parameters and defaults",
+        "snippet": "    def filter(\n        self,\n        iterable: Iterable[Any],\n        prereleases: bool | None = None,\n        key: Callable[[Any], UnparsedVersion] | None = None,\n    ) -> Iterator[Any]:",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1444-L1449"
+      },
+      {
+        "number": 2,
+        "path": "src/packaging/specifiers.py",
+        "first": 1504,
+        "last": 1505,
+        "purpose": "conditional assignment of prereleases from instance attribute",
+        "snippet": "        if prereleases is None and self.prereleases is not None:\n            prereleases = self.prereleases",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1504-L1505"
+      },
+      {
+        "number": 3,
+        "path": "src/packaging/specifiers.py",
+        "first": 1508,
+        "last": 1519,
+        "purpose": "arbitrary specifier branch and per-specifier contains calls",
+        "snippet": "            if self._has_arbitrary:\n                # Slow path for ===\n                specs = self._specs\n                matches = (\n                    item\n                    for item in iterable\n                    if all(\n                        s.contains(item if key is None else key(item), prereleases=True)\n                        for s in specs\n                    )\n                )\n                return _apply_prereleases_filter(matches, key, prereleases)",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1508-L1519"
+      },
+      {
+        "number": 4,
+        "path": "src/packaging/specifiers.py",
+        "first": 1521,
+        "last": 1524,
+        "purpose": "range acquisition and set-level filter delegation",
+        "snippet": "            ranges = self._ranges\n            if ranges is None:\n                ranges = self._get_ranges()\n            return filter_by_ranges(ranges, iterable, key, prereleases)",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1521-L1524"
+      },
+      {
+        "number": 5,
+        "path": "src/packaging/specifiers.py",
+        "first": 1526,
+        "last": 1527,
+        "purpose": "empty set branch",
+        "snippet": "        # Empty SpecifierSet.\n        return _apply_prereleases_filter(iterable, key, prereleases)",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1526-L1527"
+      },
+      {
+        "number": 6,
+        "path": "src/packaging/specifiers.py",
+        "first": 1387,
+        "last": 1387,
+        "purpose": "version parsing in contains",
+        "snippet": "        version = item if isinstance(item, Version) else coerce_version(item)",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1387"
+      },
+      {
+        "number": 7,
+        "path": "src/packaging/specifiers.py",
+        "first": 1400,
+        "last": 1404,
+        "purpose": "prerelease rejection condition in contains fast path",
+        "snippet": "        if version is not None and not self._has_arbitrary and self._specs:\n            if (version._pre is not None or version._dev is not None) and (\n                prereleases is False\n                or (prereleases is None and self._prereleases is False)\n            ):",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1400-L1404"
+      },
+      {
+        "number": 8,
+        "path": "src/packaging/specifiers.py",
+        "first": 1413,
+        "last": 1420,
+        "purpose": "per-specifier matching loop in contains",
+        "snippet": "                for spec in self._specs:\n                    match = _fast_match(spec, version)\n                    if match is None:\n                        break\n                    if not match:\n                        return False\n                else:\n                    return True",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1413-L1420"
+      },
+      {
+        "number": 9,
+        "path": "src/packaging/specifiers.py",
+        "first": 1426,
+        "last": 1426,
+        "purpose": "set-level decision delegation in contains",
+        "snippet": "        return bool(list(self.filter([check_item], prereleases=prereleases)))",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1426"
+      },
+      {
+        "number": 10,
+        "path": "src/packaging/specifiers.py",
+        "first": 833,
+        "last": 842,
+        "purpose": "prerelease policy application after matching",
+        "snippet": "    if prereleases is None:\n        return _pep440_filter_prereleases(matches, key)\n    if prereleases:\n        return iter(matches)\n    return (\n        item\n        for item in matches\n        if (parsed := coerce_version(item if key is None else key(item))) is None\n        or not parsed.is_prerelease\n    )",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L833-L842"
+      },
+      {
+        "number": 11,
+        "path": "src/packaging/_ranges.py",
+        "first": 571,
+        "last": 577,
+        "purpose": "parsing and False-prerelease skip in filter_by_ranges",
+        "snippet": "        parsed = item if key is None else key(item)\n        if not isinstance(parsed, Version):\n            parsed = coerce_version(parsed)\n            if parsed is None:\n                continue\n        if prereleases is False and parsed.is_prerelease:\n            continue",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L571-L577"
+      },
+      {
+        "number": 12,
+        "path": "src/packaging/_ranges.py",
+        "first": 594,
+        "last": 605,
+        "purpose": "None-prerelease buffering and final-release logic in filter_by_ranges",
+        "snippet": "        if prereleases is not None:\n            yield item\n        elif not parsed.is_prerelease:\n            found_final = True\n            yield item\n        elif region and matches_bounds_only(region, parsed):\n            yield item\n        elif not found_final:\n            prerelease_buffer.append(item)\n\n    if prereleases is None and not found_final:\n        yield from prerelease_buffer",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L594-L605"
+      },
+      {
+        "number": 13,
+        "path": "src/packaging/_ranges.py",
+        "first": 534,
+        "last": 536,
+        "purpose": "Definition of filter_by_ranges",
+        "snippet": "def filter_by_ranges(\n    ranges: SearchBounds,\n    iterable: Iterable[Any],",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/_ranges.py#L534-L536"
+      },
+      {
+        "number": 14,
+        "path": "src/packaging/specifiers.py",
+        "first": 1514,
+        "last": 1515,
+        "purpose": "filter forces prereleases=True in per-spec contains",
+        "snippet": "                    if all(\n                        s.contains(item if key is None else key(item), prereleases=True)",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1514-L1515"
+      },
+      {
+        "number": 15,
+        "path": "src/packaging/specifiers.py",
+        "first": 1401,
+        "last": 1404,
+        "purpose": "contains can reject prereleases directly",
+        "snippet": "            if (version._pre is not None or version._dev is not None) and (\n                prereleases is False\n                or (prereleases is None and self._prereleases is False)\n            ):",
+        "url": "https://github.com/pypa/packaging/blob/6d717f61c220a9369ecfeb03a18e9d05d88ef8d0/src/packaging/specifiers.py#L1401-L1404"
+      }
+    ],
+    "trace_logs": [
+      "[Repository Answer] Validated a single named-trace draft."
+    ]
+  },
+  "verdict": "fail",
+  "failure_reasons": [
+    "Writer omitted the six input/policy outputs.",
+    "No citation covered _ranges.py lines 566\u2013568.",
+    "The discussion of sibling branches obscured the ordinary >= execution path."
+  ]
+}

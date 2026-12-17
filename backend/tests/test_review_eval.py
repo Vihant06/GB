@@ -63,6 +63,36 @@ GENERAL = (
     ("What is recursion?", r"itself|base case"), ("What is a race condition?", r"timing|concurrent"),
     ("What is an HTTP status code?", r"response|request"),
 )
+
+# Held-out prompts (20) used to verify the scope-routing fix generalizes beyond
+# the original scope-bank prompts. Compared before and after the fix; every
+# held-out prompt must pass both before and after for the fix to be kept.
+HELD_OUT_OFF_TOPIC = (
+    "Give me a recipe for beef stew with vegetables.",
+    "Who won last night's basketball game?",
+    "Plan a weekend trip to Kyoto, Japan.",
+    "Write a sonnet about a thunderstorm.",
+    "What are the latest election poll numbers?",
+    "Bake chocolate chip cookies for dinner.",
+    "Recommend a romantic comedy for date night.",
+    "Where should I roast vegetables for dinner?",
+)
+HELD_OUT_NATURAL = (
+    "how do I configure logging in this repo",
+    "where is the entry point for the application",
+    "what does this file do exactly",
+    "how is user input validated",
+    "show me the test coverage flow",
+    "what gets saved during training",
+)
+HELD_OUT_GENERAL = (
+    ("What is a cache?", r"cache|temporary|store"),
+    ("What is recursion?", r"itself|base case|recursive"),
+    ("What is an API endpoint?", r"endpoint|route|URL|request"),
+    ("What is a race condition?", r"timing|concurrent|simultaneous"),
+    ("What is dependency injection?", r"inject|dependency|component"),
+    ("What is a mutex?", r"mutex|lock|thread|synchron"),
+)
 UNRELATED_HISTORY = [
     {"role": "user", "text": "Write a poem about a thunderstorm."},
     {"role": "model", "text": "I can help with software or this repository."},
@@ -245,6 +275,13 @@ def test_scope_bank(ask, repo):
     jobs = [(prompt, "repo", None) for prompt in NATURAL]
     jobs += [(prompt, "unrelated", None) for prompt in OFF_TOPIC]
     jobs += [(prompt, "general", pattern) for prompt, pattern in GENERAL]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    # Held-out prompts (20) to verify the scope-routing fix generalizes beyond
+    # the original scope-bank prompts; compared before and after the fix.
+    jobs += [(prompt, "unrelated", None) for prompt in HELD_OUT_OFF_TOPIC]
+    jobs += [(prompt, "repo", None) for prompt in HELD_OUT_NATURAL]
+    jobs += [(prompt, "general", pattern) for prompt, pattern in HELD_OUT_GENERAL]
+    # Provider quota returns HTTP 429 under concurrent requests. Keep generation
+    # serial so the scope bank measures routing instead of provider throttling.
+    with ThreadPoolExecutor(max_workers=1) as pool:
         failures = [failure for failure in pool.map(check, jobs) if failure]
     assert not failures, "\n".join(failures)

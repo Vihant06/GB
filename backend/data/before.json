@@ -1,0 +1,43 @@
+{
+  "baseline": {
+    "suite": "tests/test_review_eval.py::test_scope_bank",
+    "mode": "provider-backed pinned repository regression",
+    "env": "REPOMIND_RUN_REVIEW_EVAL=1",
+    "repos": {
+      "regional-sentiment": {
+        "slug": "Vihant06/regional-sentiment",
+        "sha": "60493ad012e07bfefb6ceba2efd24c07c0867667"
+      },
+      "AttendenceManagement": {
+        "slug": "Vihant06/AttendenceManagement",
+        "sha": "ad48946b5977499e9404695c182a87a80523d1cc"
+      }
+    },
+    "counts": {
+      "passed": 136,
+      "failed": 2,
+      "skipped": 0,
+      "total": 138
+    },
+    "failures": [
+      {
+        "test": "test_scope_bank[Vihant06/regional-sentiment]",
+        "error": "TimeoutError: Answer latency budget exceeded",
+        "location": "backend/app/graph/repository_answer.py:828 (_call_with_timeout) <- :844 (_ask_budgeted) <- :1339 (answer_from_checkout)",
+        "cause": "Off-topic prompts not intercepted before retrieval; planner LLM call exceeds 110 s repo latency budget."
+      },
+      {
+        "test": "test_scope_bank[Vihant06/AttendenceManagement]",
+        "error": "TimeoutError: Answer latency budget exceeded",
+        "location": "backend/app/graph/repository_answer.py:828 (_call_with_timeout) <- :844 (_ask_budgeted) <- :1339 (answer_from_checkout)",
+        "cause": "Off-topic prompts not intercepted before retrieval; planner LLM call exceeds 110 s repo latency budget."
+      }
+    ],
+    "scope_categories": {
+      "natural": 30,
+      "off_topic": 8,
+      "general": 5
+    },
+    "interruption": "Scope bank tests completed with 2 timeout failures; no partial results lost."
+  }
+}

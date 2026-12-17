@@ -420,10 +420,16 @@ def main() -> int:
     planner_mode = "--planner" in sys.argv
     a_only = os.getenv("EVAL_A_ONLY") == "1"
 
+    repo_filter = os.getenv("EVAL_REPO")
+    if repo_filter and repo_filter not in REPOS:
+        raise ValueError(f"Unknown EVAL_REPO: {repo_filter}")
+    cases = [case for case in CASES if not repo_filter or case.repo == repo_filter]
     roots: dict[str, Path] = {}
     revisions: dict[str, str] = {}
     print("Preparing pinned checkouts...", flush=True)
     for key, (slug, sha) in REPOS.items():
+        if repo_filter and key != repo_filter:
+            continue
         r = prepare_query_repo(slug, sha)
         roots[key] = Path(r["repo_path"])
         revisions[key] = r["repo_revision"]
@@ -432,12 +438,12 @@ def main() -> int:
     print("\nVerifying fixtures against pinned source...", flush=True)
     ok_cases: list[Case] = []
     problems: list[str] = []
-    for case in CASES:
+    for case in cases:
         good, errs = verify_anchors(roots[case.repo], [case])
         problems.extend(errs)
         if good:
             ok_cases.append(good[0])
-    print(f"  {len(ok_cases)}/{len(CASES)} cases verified; {len(problems)} problems", flush=True)
+    print(f"  {len(ok_cases)}/{len(cases)} cases verified; {len(problems)} problems", flush=True)
     for p in problems:
         print(f"    ! {p}", flush=True)
 
@@ -513,14 +519,14 @@ def main() -> int:
     internal = [r for r in rows if not r["boundary"]]
     boundary = [r for r in rows if r["boundary"]]
     report = {
-        "repos": {k: {"slug": REPOS[k][0], "sha": revisions[k]} for k in REPOS},
+        "repos": {k: {"slug": REPOS[k][0], "sha": revisions[k]} for k in revisions},
         "config": {"planner": planner_mode, "a_only": a_only},
         "verified_cases": len(ok_cases),
         "fixture_problems": problems,
         "elapsed_s": round(elapsed, 2),
         "overall": summarize(internal),
         "by_split": {s: summarize([r for r in internal if r["split"] == s]) for s in ("tune", "heldout")},
-        "by_repo": {k: summarize([r for r in internal if r["repo"] == k]) for k in REPOS},
+        "by_repo": {k: summarize([r for r in internal if r["repo"] == k]) for k in revisions},
         "boundary": summarize(boundary),
         "boundary_cases": [r["id"] for r in boundary],
         "tags": {

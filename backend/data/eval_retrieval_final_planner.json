@@ -1,0 +1,5129 @@
+{
+  "repos": {
+    "requests": {
+      "slug": "psf/requests",
+      "sha": "76dfda3dbbe33933fa68700320ad889a3b97aa6a"
+    },
+    "express": {
+      "slug": "expressjs/express",
+      "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6"
+    },
+    "regional": {
+      "slug": "Vihant06/regional-sentiment",
+      "sha": "60493ad012e07bfefb6ceba2efd24c07c0867667"
+    },
+    "attendance": {
+      "slug": "Vihant06/AttendenceManagement",
+      "sha": "ad48946b5977499e9404695c182a87a80523d1cc"
+    }
+  },
+  "config": {
+    "planner": true,
+    "a_only": false
+  },
+  "verified_cases": 39,
+  "fixture_problems": [],
+  "elapsed_s": 278.14,
+  "overall": {
+    "cases": 36,
+    "path_a_recall@5": 0.9722,
+    "path_a_recall@10": 1.0,
+    "path_a_all_covered@10": 1.0,
+    "path_a_file_recall@10": 1.0,
+    "path_a_range_len@10": {
+      "median": 45,
+      "p90": 45,
+      "max": 45
+    },
+    "path_b_recall": 0.9722,
+    "path_b_all_covered": 0.9722,
+    "path_b_range_len@10": {
+      "median": 25.5,
+      "p90": 97,
+      "max": 143
+    }
+  },
+  "by_split": {
+    "tune": {
+      "cases": 19,
+      "path_a_recall@5": 0.9474,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45.0,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 0.9474,
+      "path_b_all_covered": 0.9474,
+      "path_b_range_len@10": {
+        "median": 27,
+        "p90": 115,
+        "max": 142
+      }
+    },
+    "heldout": {
+      "cases": 17,
+      "path_a_recall@5": 1.0,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 1.0,
+      "path_b_all_covered": 1.0,
+      "path_b_range_len@10": {
+        "median": 23,
+        "p90": 76,
+        "max": 143
+      }
+    }
+  },
+  "by_repo": {
+    "requests": {
+      "cases": 11,
+      "path_a_recall@5": 1.0,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45.0,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 1.0,
+      "path_b_all_covered": 1.0,
+      "path_b_range_len@10": {
+        "median": 54.0,
+        "p90": 115,
+        "max": 122
+      }
+    },
+    "express": {
+      "cases": 9,
+      "path_a_recall@5": 1.0,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 1.0,
+      "path_b_all_covered": 1.0,
+      "path_b_range_len@10": {
+        "median": 1,
+        "p90": 1,
+        "max": 21
+      }
+    },
+    "regional": {
+      "cases": 8,
+      "path_a_recall@5": 1.0,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 1.0,
+      "path_b_all_covered": 1.0,
+      "path_b_range_len@10": {
+        "median": 76,
+        "p90": 142,
+        "max": 143
+      }
+    },
+    "attendance": {
+      "cases": 8,
+      "path_a_recall@5": 0.875,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 0.875,
+      "path_b_all_covered": 0.875,
+      "path_b_range_len@10": {
+        "median": 13.5,
+        "p90": 23,
+        "max": 34
+      }
+    }
+  },
+  "boundary": {
+    "cases": 3,
+    "path_a_recall@5": 0.2222,
+    "path_a_recall@10": 0.3333,
+    "path_a_all_covered@10": 0.0,
+    "path_a_file_recall@10": 0.5556,
+    "path_a_range_len@10": {
+      "median": 45,
+      "p90": 45,
+      "max": 45
+    },
+    "path_b_recall": 1.0,
+    "path_b_all_covered": 1.0,
+    "path_b_range_len@10": {
+      "median": 1,
+      "p90": 1,
+      "max": 1
+    }
+  },
+  "boundary_cases": [
+    "exp-b1",
+    "exp-b2",
+    "exp-b3"
+  ],
+  "tags": {
+    "regex-limit": {
+      "cases": 1,
+      "path_a_recall@5": 1.0,
+      "path_a_recall@10": 1.0,
+      "path_a_all_covered@10": 1.0,
+      "path_a_file_recall@10": 1.0,
+      "path_a_range_len@10": {
+        "median": 45,
+        "p90": 45,
+        "max": 45
+      },
+      "path_b_recall": 1.0,
+      "path_b_all_covered": 1.0,
+      "path_b_range_len@10": {
+        "median": 1,
+        "p90": 1,
+        "max": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "req-01",
+      "repo": "requests",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "Where is should_strip_auth defined and when does it strip the Authorization header?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Find definition and call sites of should_strip_auth",
+          "keywords": [
+            "should_strip_auth",
+            "strip_auth",
+            "Authorization header"
+          ],
+          "files": [
+            "src/requests/auth.py",
+            "src/requests/sessions.py",
+            "src/requests/models.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/sessions.py",
+          "start": 154,
+          "end": 184,
+          "check": "should_strip_auth"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 48,
+        "top_chunks": [
+          {
+            "path": "src/requests/sessions.py",
+            "first": 154,
+            "last": 198,
+            "text": "    def should_strip_auth(self, old_url: str, new_url: str) -> bool:\n        \"\"\"Decide whether Authorization header should be removed when redirecting\"\"\"\n        old_parsed = urlparse(old_url)\n        new_parsed = urlparse(new_url)\n        if old_parsed.hostname != new_parsed.hostname:\n            return True"
+          },
+          {
+            "path": "tests/test_lowlevel.py",
+            "first": 63,
+            "last": 78,
+            "text": "def test_chunked_upload_uses_only_specified_host_header():\n    \"\"\"Ensure we use only the specified Host header for chunked requests.\"\"\"\n    close_server = threading.Event()\n    server = Server(echo_response_handler, wait_to_close_event=close_server)\n\n    data = iter([b\"a\", b\"b\", b\"c\"])"
+          },
+          {
+            "path": "tests/test_lowlevel.py",
+            "first": 81,
+            "last": 96,
+            "text": "def test_chunked_upload_doesnt_skip_host_header():\n    \"\"\"Ensure we don't omit all Host headers with chunked requests.\"\"\"\n    close_server = threading.Event()\n    server = Server(echo_response_handler, wait_to_close_event=close_server)\n\n    data = iter([b\"a\", b\"b\", b\"c\"])"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 320,
+            "last": 335,
+            "text": "    def test_header_and_body_removal_on_redirect(self, httpbin):\n        purged_headers = (\"Content-Length\", \"Content-Type\")\n        ses = requests.Session()\n        req = requests.Request(\"POST\", httpbin(\"post\"), data={\"test\": \"data\"})\n        prep = ses.prepare_request(req)\n        resp = ses.send(prep)"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 496,
+            "last": 502,
+            "text": "    def test_headers_on_session_with_None_are_not_sent(self, httpbin):\n        \"\"\"Do not send headers in Session.headers with None values.\"\"\"\n        ses = requests.Session()\n        ses.headers[\"Accept-Encoding\"] = None\n        req = requests.Request(\"GET\", httpbin(\"get\"))\n        prep = ses.prepare_request(req)"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          31
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/sessions.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-02",
+      "repo": "requests",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "Trace how Session.send follows redirects and where resolve_redirects runs.",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Trace how Session.send handles redirects and identify where resolve_redirects is defined and called.",
+          "keywords": [
+            "Session.send",
+            "redirect",
+            "resolve_redirects"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/models.py"
+          ]
+        },
+        {
+          "requirement": "Understand the redirect resolution logic and flow within the session sending process.",
+          "keywords": [
+            "redirect",
+            "resolve_redirects",
+            "Session.send"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/models.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/sessions.py",
+          "start": 752,
+          "end": 829,
+          "check": "def send("
+        },
+        {
+          "file": "src/requests/sessions.py",
+          "start": 186,
+          "end": 307,
+          "check": "resolve_redirects"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 35,
+        "top_chunks": [
+          {
+            "path": "tests/test_requests.py",
+            "first": 2616,
+            "last": 2660,
+            "text": "    def send(self, *args, **kwargs):\n        self.calls.append(SendCall(args, kwargs))\n        return self.build_response()\n\n    def build_response(self):\n        request = self.calls[-1].args[0]"
+          },
+          {
+            "path": "src/requests/sessions.py",
+            "first": 186,
+            "last": 230,
+            "text": "    def resolve_redirects(\n        self,\n        resp: Response,\n        req: PreparedRequest,\n        stream: bool = False,\n        timeout: _t.TimeoutType = None,"
+          },
+          {
+            "path": "src/requests/sessions.py",
+            "first": 752,
+            "last": 796,
+            "text": "    def send(self, request: PreparedRequest, **kwargs: Any) -> Response:\n        \"\"\"Send a given PreparedRequest.\n\n        :rtype: requests.Response\n        \"\"\"\n        # Set defaults that the hooks can utilize to ensure they always have"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 2608,
+            "last": 2652,
+            "text": "class RedirectSession(SessionRedirectMixin):\n    def __init__(self, order_of_redirects):\n        self.redirects = order_of_redirects\n        self.calls = []\n        self.max_redirects = 30\n        self.cookies = {}"
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 268,
+            "last": 312,
+            "text": "    def handle_redirect(self, r: Response, **kwargs: Any) -> None:\n        \"\"\"Reset num_401_calls counter on redirects.\"\"\"\n        if r.is_redirect:\n            self._thread_local.num_401_calls = 1\n\n    def handle_401(self, r: Response, **kwargs: Any) -> Response:"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          78,
+          122
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/sessions.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 78
+          },
+          {
+            "file": "src/requests/sessions.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 122
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-03",
+      "repo": "requests",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does Session.request prepare and send a request?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Understand how Session.request method prepares and sends HTTP requests, including parameter handling, merging, and delegation to lower-level send.",
+          "keywords": [
+            "Session.request",
+            "request preparation",
+            "request sending",
+            "merge defaults"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/models.py",
+            "src/requests/adapters.py"
+          ]
+        },
+        {
+          "requirement": "Locate the Session.request method definition and trace its execution path.",
+          "keywords": [
+            "request",
+            "Session",
+            "method"
+          ],
+          "files": [
+            "src/requests/sessions.py"
+          ]
+        },
+        {
+          "requirement": "Understand how request parameters are merged with session defaults and prepared.",
+          "keywords": [
+            "merge",
+            "defaults",
+            "prepare"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/models.py"
+          ]
+        },
+        {
+          "requirement": "Understand how the prepared request is sent via the adapter.",
+          "keywords": [
+            "send",
+            "adapter",
+            "send"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/adapters.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/sessions.py",
+          "start": 557,
+          "end": 653,
+          "check": "def request("
+        },
+        {
+          "file": "src/requests/sessions.py",
+          "start": 511,
+          "end": 555,
+          "check": "prepare_request"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "src/requests/sessions.py",
+            "first": 511,
+            "last": 555,
+            "text": "    def prepare_request(self, request: Request) -> PreparedRequest:\n        \"\"\"Constructs a :class:`PreparedRequest <PreparedRequest>` for\n        transmission and returns it. The :class:`PreparedRequest` has settings\n        merged from the :class:`Request <Request>` instance and those of the\n        :class:`Session`.\n"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 467,
+            "last": 511,
+            "text": "    def prepare_method(self, method: str | None) -> None:\n        \"\"\"Prepares the given HTTP method.\"\"\"\n        self.method = method\n        if self.method is not None:\n            self.method = to_native_string(self.method.upper())\n"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 424,
+            "last": 468,
+            "text": "    def prepare(\n        self,\n        method: str | None = None,\n        url: _t.UriType | None = None,\n        headers: Mapping[str, str | bytes] | None = None,\n        files: _t.FilesType = None,"
+          },
+          {
+            "path": "src/requests/sessions.py",
+            "first": 557,
+            "last": 601,
+            "text": "    def request(\n        self,\n        method: str,\n        url: _t.UriType,\n        params: _t.ParamsType = None,\n        data: _t.DataType = None,"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 360,
+            "last": 404,
+            "text": "    def prepare(self) -> PreparedRequest:\n        \"\"\"Constructs a :class:`PreparedRequest <PreparedRequest>` for transmission and returns it.\"\"\"\n        p = PreparedRequest()\n        p.prepare(\n            method=self.method,\n            url=self.url,"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          97,
+          45
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/sessions.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "search"
+            ],
+            "range_len": 97
+          },
+          {
+            "file": "src/requests/sessions.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-04",
+      "repo": "requests",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does HTTPAdapter.send use the connection pool and apply timeouts?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Understand how HTTPAdapter.send uses the connection pool and applies timeouts.",
+          "keywords": [
+            "HTTPAdapter",
+            "send",
+            "connection pool",
+            "timeout"
+          ],
+          "files": [
+            "src/requests/adapters.py"
+          ]
+        },
+        {
+          "requirement": "Identify connection pool usage patterns within HTTPAdapter.send.",
+          "keywords": [
+            "connection pool",
+            "poolmanager",
+            "urllib3"
+          ],
+          "files": [
+            "src/requests/adapters.py"
+          ]
+        },
+        {
+          "requirement": "Examine timeout application logic in HTTPAdapter.send.",
+          "keywords": [
+            "timeout",
+            "connect timeout",
+            "read timeout"
+          ],
+          "files": [
+            "src/requests/adapters.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/adapters.py",
+          "start": 634,
+          "end": 748,
+          "check": "def send("
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 40,
+        "top_chunks": [
+          {
+            "path": "src/requests/adapters.py",
+            "first": 634,
+            "last": 678,
+            "text": "    def send(\n        self,\n        request: PreparedRequest,\n        stream: bool = False,\n        timeout: _t.TimeoutType = None,\n        verify: _t.VerifyType = True,"
+          },
+          {
+            "path": "src/requests/adapters.py",
+            "first": 82,
+            "last": 126,
+            "text": "DEFAULT_POOL_TIMEOUT = None\n\n\ndef _urllib3_request_context(\n    request: PreparedRequest,\n    verify: bool | str | None,"
+          },
+          {
+            "path": "src/requests/exceptions.py",
+            "first": 91,
+            "last": 135,
+            "text": "class ConnectTimeout(ConnectionError, Timeout):\n    \"\"\"The request timed out while trying to connect to the remote server.\n\n    Requests that produced this error are safe to retry.\n    \"\"\"\n"
+          },
+          {
+            "path": "src/requests/exceptions.py",
+            "first": 98,
+            "last": 142,
+            "text": "class ReadTimeout(Timeout):\n    \"\"\"The server did not send any data in the allotted amount of time.\"\"\"\n\n\nclass URLRequired(RequestException):\n    \"\"\"A valid URL is required to make a request.\"\"\""
+          },
+          {
+            "path": "src/requests/exceptions.py",
+            "first": 82,
+            "last": 126,
+            "text": "class Timeout(RequestException):\n    \"\"\"The request timed out.\n\n    Catching this error will catch both\n    :exc:`~requests.exceptions.ConnectTimeout` and\n    :exc:`~requests.exceptions.ReadTimeout` errors."
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          115
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/adapters.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 115
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-05",
+      "repo": "requests",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How are environment proxies resolved, including should_bypass_proxies?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Understand how environment proxies are resolved and the should_bypass_proxies flag behavior.",
+          "keywords": [
+            "proxy",
+            "should_bypass_proxies",
+            "environment",
+            "resolution"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/adapters.py"
+          ]
+        },
+        {
+          "requirement": "Find proxy configuration loading and environment variable handling.",
+          "keywords": [
+            "proxy",
+            "environment variable",
+            "PROXY",
+            "NO_PROXY"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/compat.py"
+          ]
+        },
+        {
+          "requirement": "Identify should_bypass_proxies usage in adapter logic.",
+          "keywords": [
+            "should_bypass_proxies",
+            "bypass"
+          ],
+          "files": [
+            "src/requests/adapters.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/utils.py",
+          "start": 810,
+          "end": 870,
+          "check": "should_bypass_proxies"
+        },
+        {
+          "file": "src/requests/utils.py",
+          "start": 885,
+          "end": 908,
+          "check": "select_proxy"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "src/requests/utils.py",
+            "first": 810,
+            "last": 854,
+            "text": "def should_bypass_proxies(url: str, no_proxy: str | None) -> bool:\n    \"\"\"\n    Returns whether we should bypass proxies or not.\n\n    :rtype: bool\n    \"\"\""
+          },
+          {
+            "path": "src/requests/utils.py",
+            "first": 873,
+            "last": 917,
+            "text": "def get_environ_proxies(url: str, no_proxy: str | None = None) -> dict[str, str]:\n    \"\"\"\n    Return a dict of environment proxies.\n\n    :rtype: dict\n    \"\"\""
+          },
+          {
+            "path": "src/requests/utils.py",
+            "first": 885,
+            "last": 929,
+            "text": "def select_proxy(url: str, proxies: dict[str, str] | None) -> str | None:\n    \"\"\"Select a proxy for the url, if applicable.\n\n    :param url: The url being for the request\n    :param proxies: A dictionary of schemes or schemes and hosts to proxy URLs\n    \"\"\""
+          },
+          {
+            "path": "src/requests/utils.py",
+            "first": 137,
+            "last": 181,
+            "text": "    def proxy_bypass(host: str) -> bool:  # noqa\n        \"\"\"Return True, if the host should be bypassed.\n\n        Checks proxy settings gathered from the environment, if specified,\n        or the registry.\n        \"\"\""
+          },
+          {
+            "path": "src/requests/utils.py",
+            "first": 819,
+            "last": 863,
+            "text": "    def get_proxy(key: str) -> str | None:\n        return os.environ.get(key) or os.environ.get(key.upper())\n\n    # First check whether no_proxy is defined. If it is, check that the URL\n    # we're getting isn't in the no_proxy list.\n    no_proxy_arg = no_proxy"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          61,
+          24
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/utils.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 61
+          },
+          {
+            "file": "src/requests/utils.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-06",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does PreparedRequest.prepare_url build the final URL and query string?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate PreparedRequest class and prepare_url method implementation",
+          "keywords": [
+            "PreparedRequest",
+            "prepare_url",
+            "url",
+            "query string",
+            "params"
+          ],
+          "files": [
+            "src/requests/models.py"
+          ]
+        },
+        {
+          "requirement": "Examine URL parsing and encoding utilities used by prepare_url",
+          "keywords": [
+            "urlparse",
+            "urlencode",
+            "quote",
+            "urlunparse",
+            "encode"
+          ],
+          "files": [
+            "src/requests/utils.py",
+            "src/requests/_internal_utils.py"
+          ]
+        },
+        {
+          "requirement": "Review tests covering prepare_url behavior",
+          "keywords": [
+            "prepare_url",
+            "test_prepare_url",
+            "query",
+            "params"
+          ],
+          "files": [
+            "tests/test_requests.py",
+            "tests/test_utils.py"
+          ]
+        },
+        {
+          "requirement": "Check documentation for URL preparation and query string handling",
+          "keywords": [
+            "prepare_url",
+            "URL",
+            "query string",
+            "params"
+          ],
+          "files": [
+            "docs/user/quickstart.rst",
+            "docs/api.rst"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/models.py",
+          "start": 483,
+          "end": 563,
+          "check": "prepare_url"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 33,
+        "top_chunks": [
+          {
+            "path": "src/requests/models.py",
+            "first": 483,
+            "last": 527,
+            "text": "    def prepare_url(\n        self,\n        url: _t.UriType,\n        params: _t.ParamsType,\n    ) -> None:\n        \"\"\"Prepares the given HTTP URL.\"\"\""
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 467,
+            "last": 511,
+            "text": "    def prepare_method(self, method: str | None) -> None:\n        \"\"\"Prepares the given HTTP method.\"\"\"\n        self.method = method\n        if self.method is not None:\n            self.method = to_native_string(self.method.upper())\n"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 424,
+            "last": 468,
+            "text": "    def prepare(\n        self,\n        method: str | None = None,\n        url: _t.UriType | None = None,\n        headers: Mapping[str, str | bytes] | None = None,\n        files: _t.FilesType = None,"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 378,
+            "last": 422,
+            "text": "class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):\n    \"\"\"The fully mutable :class:`PreparedRequest <PreparedRequest>` object,\n    containing the exact bytes that will be sent to the server.\n\n    Instances are generated from a :class:`Request <Request>` object, and\n    should not be instantiated manually; doing so may produce undesirable"
+          },
+          {
+            "path": "tests/conftest.py",
+            "first": 15,
+            "last": 59,
+            "text": "def prepare_url(value):\n    # Issue #1483: Make sure the URL always has a trailing slash\n    httpbin_url = value.url.rstrip(\"/\") + \"/\"\n\n    def inner(*suffix):\n        return urljoin(httpbin_url, \"/\".join(suffix))"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          81
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/models.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-07",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does Response.raise_for_status decide whether to raise?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Determine the logic flow of Response.raise_for_status to identify the condition that triggers an exception.",
+          "keywords": [
+            "raise_for_status",
+            "HTTP status",
+            "exception",
+            "response"
+          ],
+          "files": [
+            "src/requests/models.py",
+            "src/requests/exceptions.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/models.py",
+          "start": 1144,
+          "end": 1171,
+          "check": "raise_for_status"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          41
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "src/requests/models.py",
+            "first": 1144,
+            "last": 1184,
+            "text": "    def raise_for_status(self) -> None:\n        \"\"\"Raises :class:`HTTPError`, if one occurred.\"\"\"\n\n        http_error_msg = \"\"\n        if isinstance(self.reason, bytes):\n            # We attempt to decode utf-8 first because some servers"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 732,
+            "last": 776,
+            "text": "class Response:\n    \"\"\"The :class:`Response <Response>` object, which contains a\n    server's response to an HTTP request.\n    \"\"\"\n\n    _content: bytes | Literal[False] | None"
+          },
+          {
+            "path": "src/requests/exceptions.py",
+            "first": 66,
+            "last": 110,
+            "text": "class HTTPError(RequestException):\n    \"\"\"An HTTP error occurred.\"\"\"\n\n\nclass ConnectionError(RequestException):\n    \"\"\"A Connection error occurred.\"\"\""
+          },
+          {
+            "path": "tests/test_utils.py",
+            "first": 895,
+            "last": 939,
+            "text": "        def Close(self):\n            pass\n\n    ie_settings = RegHandle()\n    proxyEnableValues = deque([1, \"1\"])\n"
+          },
+          {
+            "path": "tests/test_utils.py",
+            "first": 931,
+            "last": 975,
+            "text": "        def Close(self):\n            pass\n\n    ie_settings = RegHandle()\n\n    def OpenKey(key, subkey):"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          28
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/models.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-08",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does _basic_auth_str encode credentials?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate and analyze the _basic_auth_str function definition to understand how it encodes credentials.",
+          "keywords": [
+            "_basic_auth_str",
+            "base64",
+            "encode",
+            "credentials",
+            "Authorization",
+            "auth"
+          ],
+          "files": [
+            "src/requests/auth.py",
+            "tests/test_utils.py",
+            "docs/user/authentication.rst"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/auth.py",
+          "start": 34,
+          "end": 75,
+          "check": "_basic_auth_str"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 27,
+        "top_chunks": [
+          {
+            "path": "src/requests/auth.py",
+            "first": 34,
+            "last": 78,
+            "text": "def _basic_auth_str(username: bytes | str, password: bytes | str) -> str:\n    \"\"\"Returns a Basic Auth string.\"\"\"\n\n    # \"I want us to put a big-ol' comment on top of it that\n    # says that this behaviour is dumb but we need to preserve\n    # it because people are relying on it.\""
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 78,
+            "last": 122,
+            "text": "class AuthBase:\n    \"\"\"Base class that all auth implementations derive from\"\"\"\n\n    def __call__(self, r: PreparedRequest) -> PreparedRequest:\n        raise NotImplementedError(\"Auth hooks must be callable.\")\n"
+          },
+          {
+            "path": "src/requests/_internal_utils.py",
+            "first": 26,
+            "last": 51,
+            "text": "def to_native_string(string: str | bytes, encoding: str = \"ascii\") -> str:\n    \"\"\"Given a string object, regardless of type, returns a representation of\n    that string in the native string type, encoding and decoding where\n    necessary. This assumes ASCII unless told otherwise.\n    \"\"\"\n    if isinstance(string, builtin_str):"
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 1,
+            "last": 45,
+            "text": "\"\"\"\nrequests.auth\n~~~~~~~~~~~~~\n\nThis module contains the authentication handlers for Requests.\n\"\"\""
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 69,
+            "last": 113,
+            "text": "        [REDACTED_CREDENTIAL](\"latin1\")\n\n    authstr = \"Basic \" + to_native_string(\n        b64encode(b\":\".join((username, password))).strip()\n    )\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          42
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/auth.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 42
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-01",
+      "repo": "express",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does app.listen create and start the HTTP server?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate app.listen implementation in the Express application module",
+          "keywords": [
+            "app.listen",
+            "listen",
+            "createServer",
+            "http",
+            "server"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/express.js",
+            "test/app.listen.js"
+          ]
+        },
+        {
+          "requirement": "Trace how the HTTP server is created and started via Node's http module",
+          "keywords": [
+            "http.createServer",
+            "server.listen",
+            "Node.js http module",
+            "callback"
+          ],
+          "files": [
+            "lib/application.js",
+            "test/app.listen.js"
+          ]
+        },
+        {
+          "requirement": "Identify arguments and callback handling for app.listen",
+          "keywords": [
+            "port",
+            "hostname",
+            "backlog",
+            "callback",
+            "listening event"
+          ],
+          "files": [
+            "lib/application.js",
+            "test/app.listen.js"
+          ]
+        },
+        {
+          "requirement": "Review tests covering app.listen behavior",
+          "keywords": [
+            "app.listen",
+            "server",
+            "close",
+            "listening",
+            "port"
+          ],
+          "files": [
+            "test/app.listen.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/application.js",
+          "start": 598,
+          "end": 606,
+          "check": "app.listen"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          34
+        ],
+        "passages_total": 45,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 598,
+            "last": 631,
+            "text": "app.listen = function listen() {\n  var server = http.createServer(this)\n  var args = slice.call(arguments)\n  if (typeof args[args.length - 1] === 'function') {\n    var done = args[args.length - 1] = once(args[args.length - 1])\n    server.once('error', done)"
+          },
+          {
+            "path": "test/req.query.js",
+            "first": 94,
+            "last": 106,
+            "text": "function createApp(setting) {\n  var app = express();\n\n  if (setting !== undefined) {\n    app.set('query parser', setting);\n  }"
+          },
+          {
+            "path": "test/res.render.js",
+            "first": 385,
+            "last": 391,
+            "text": "function createApp() {\n  var app = express();\n\n  app.engine('.tmpl', tmpl);\n\n  return app;"
+          },
+          {
+            "path": "test/express.raw.js",
+            "first": 492,
+            "last": 513,
+            "text": "function createApp (options) {\n  var app = express()\n\n  app.use(express.raw(options))\n\n  app.use(function (err, req, res, next) {"
+          },
+          {
+            "path": "test/express.text.js",
+            "first": 549,
+            "last": 566,
+            "text": "function createApp (options) {\n  var app = express()\n\n  app.use(express.text(options))\n\n  app.use(function (err, req, res, next) {"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-02",
+      "repo": "express",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does app.route delegate to the router?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Understand the delegation mechanism between app.route() and the router layer.",
+          "keywords": [
+            "app.route",
+            "router",
+            "delegation",
+            "routing"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router.js",
+            "test/app.route.js",
+            "test/Router.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/application.js",
+          "start": 256,
+          "end": 258,
+          "check": "app.route"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 34,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 256,
+            "last": 300,
+            "text": "app.route = function route(path) {\n  return this.router.route(path);\n};\n\n/**\n * Register the given template engine callback `fn`"
+          },
+          {
+            "path": "examples/error/index.js",
+            "first": 20,
+            "last": 53,
+            "text": "function error(err, req, res, next) {\n  // log it\n  if (!test) console.error(err.stack);\n\n  // respond with 500 \"Internal Server Error\".\n  res.status(500);"
+          },
+          {
+            "path": "examples/web-service/index.js",
+            "first": 15,
+            "last": 59,
+            "text": "function error(status, msg) {\n  var err = new Error(msg);\n  err.status = status;\n  return err;\n}\n"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 239,
+            "last": 283,
+            "text": "    // mounted an app\n    fn.emit('mount', this);\n  }, this);\n\n  return this;\n};"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 35,
+            "last": 79,
+            "text": "\n/**\n * Application prototype.\n */\n\nvar app = exports = module.exports = {};"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-03",
+      "repo": "express",
+      "split": "tune",
+      "boundary": false,
+      "tags": [
+        "regex-limit"
+      ],
+      "question": "How is app.get defined and what does it do when a route is requested?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the definition of app.get in the Express application object",
+          "keywords": [
+            "app.get",
+            "get",
+            "route",
+            "Application",
+            "prototype"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/express.js",
+            "index.js",
+            "package.json"
+          ]
+        },
+        {
+          "requirement": "Explain what happens when a GET route is requested, including router dispatch and middleware/handler execution",
+          "keywords": [
+            "handle",
+            "dispatch",
+            "Router",
+            "route",
+            "stack",
+            "layer",
+            "middleware",
+            "handler",
+            "next",
+            "request",
+            "response"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router/layer.js",
+            "lib/router/route.js",
+            "lib/router/index.js",
+            "lib/request.js",
+            "lib/response.js",
+            "test/app.js",
+            "test/Router.js",
+            "test/Route.js"
+          ]
+        },
+        {
+          "requirement": "Identify tests and examples that demonstrate app.get usage and request handling",
+          "keywords": [
+            "app.get",
+            "get route",
+            "example",
+            "hello-world",
+            "test"
+          ],
+          "files": [
+            "test/app.js",
+            "examples/hello-world/index.js",
+            "examples/route-middleware/index.js",
+            "examples/params/index.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/application.js",
+          "start": 472,
+          "end": 481,
+          "check": "app[method]"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 38,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 472,
+            "last": 516,
+            "text": "  app[method] = function (path) {\n    if (method === 'get' && arguments.length === 1) {\n      // app.get(setting)\n      return this.set(path);\n    }\n"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 256,
+            "last": 300,
+            "text": "app.route = function route(path) {\n  return this.router.route(path);\n};\n\n/**\n * Register the given template engine callback `fn`"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 152,
+            "last": 196,
+            "text": "app.handle = function handle(req, res, callback) {\n  // final handler\n  var done = callback || finalhandler(req, res, {\n    env: this.get('env'),\n    onerror: logerror.bind(this)\n  });"
+          },
+          {
+            "path": "test/app.engine.js",
+            "first": 8,
+            "last": 52,
+            "text": "function render(path, options, fn) {\n  fs.readFile(path, 'utf8', function(err, str){\n    if (err) return fn(err);\n    str = str.replace('{{user.name}}', options.user.name);\n    fn(null, str);\n  });"
+          },
+          {
+            "path": "examples/error/index.js",
+            "first": 20,
+            "last": 53,
+            "text": "function error(err, req, res, next) {\n  // log it\n  if (!test) console.error(err.stack);\n\n  // respond with 500 \"Internal Server Error\".\n  res.status(500);"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-04",
+      "repo": "express",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does res.send set the status, headers, and body?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Understand how res.send constructs and sends the HTTP response including status code, headers, and body content",
+          "keywords": [
+            "res.send",
+            "status",
+            "headers",
+            "body",
+            "express response"
+          ],
+          "files": [
+            "lib/response.js",
+            "test/res.send.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/response.js",
+          "start": 126,
+          "end": 222,
+          "check": "res.send"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 40,
+        "top_chunks": [
+          {
+            "path": "lib/response.js",
+            "first": 325,
+            "last": 369,
+            "text": "res.sendStatus = function sendStatus(statusCode) {\n  var body = statuses.message[statusCode] || String(statusCode)\n\n  this.status(statusCode);\n  this.type('txt');\n"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 126,
+            "last": 170,
+            "text": "res.send = function send(body) {\n  var chunk = body;\n  var encoding;\n  var req = this.req;\n\n  // settings"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 65,
+            "last": 109,
+            "text": "res.status = function status(code) {\n  // Check if the status code is not an integer\n  if (!Number.isInteger(code)) {\n    throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`);\n  }\n  // Check if the status code is outside of Node's valid range"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 671,
+            "last": 715,
+            "text": "res.header = function header(field, val) {\n  if (arguments.length === 2) {\n    var value = Array.isArray(val)\n      ? val.map(String)\n      : String(val);\n"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 924,
+            "last": 968,
+            "text": "function sendfile(res, file, options, callback) {\n  var done = false;\n  var streaming;\n\n  // request aborted\n  function onaborted() {"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/response.js",
+            "hit": true,
+            "via": [
+              "refs"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-05",
+      "repo": "express",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does app.use mount middleware onto the router?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the app.use method definition in the Express application implementation",
+          "keywords": [
+            "app.use",
+            "mount",
+            "middleware",
+            "router",
+            "Layer",
+            "Route"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router/layer.js",
+            "lib/router/route.js",
+            "lib/express.js"
+          ]
+        },
+        {
+          "requirement": "Understand how middleware functions are wrapped into Layer objects and added to the router stack",
+          "keywords": [
+            "Layer",
+            "stack",
+            "handle",
+            "middleware",
+            "route",
+            "path"
+          ],
+          "files": [
+            "lib/router/index.js",
+            "lib/router/layer.js",
+            "lib/application.js"
+          ]
+        },
+        {
+          "requirement": "Examine how app.use delegates to the router's use method and handles path arguments",
+          "keywords": [
+            "use",
+            "path",
+            "callback",
+            "middleware",
+            "router",
+            "handle"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router/index.js",
+            "lib/express.js"
+          ]
+        },
+        {
+          "requirement": "Review test cases for app.use to understand expected mounting behavior",
+          "keywords": [
+            "app.use",
+            "middleware",
+            "mount",
+            "router",
+            "path"
+          ],
+          "files": [
+            "test/app.use.js",
+            "test/app.router.js",
+            "test/middleware.basic.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/application.js",
+          "start": 190,
+          "end": 244,
+          "check": "app.use"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 40,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 190,
+            "last": 234,
+            "text": "app.use = function use(fn) {\n  var offset = 0;\n  var path = '/';\n\n  // default path to '/'\n  // disambiguate app.use([fn])"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 152,
+            "last": 196,
+            "text": "app.handle = function handle(req, res, callback) {\n  // final handler\n  var done = callback || finalhandler(req, res, {\n    env: this.get('env'),\n    onerror: logerror.bind(this)\n  });"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 256,
+            "last": 300,
+            "text": "app.route = function route(path) {\n  return this.router.route(path);\n};\n\n/**\n * Register the given template engine callback `fn`"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 399,
+            "last": 443,
+            "text": "app.path = function path() {\n  return this.parent\n    ? this.parent.path() + this.mountpath\n    : '';\n};\n"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 472,
+            "last": 516,
+            "text": "  app[method] = function (path) {\n    if (method === 'get' && arguments.length === 1) {\n      // app.get(setting)\n      return this.set(path);\n    }\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-06",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does createApplication construct the Express application?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Locate and analyze the createApplication function to understand Express application construction.",
+          "keywords": [
+            "createApplication",
+            "application",
+            "Express",
+            "constructor"
+          ],
+          "files": [
+            "index.js",
+            "lib/application.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/express.js",
+          "start": 36,
+          "end": 56,
+          "check": "createApplication"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 36,
+        "top_chunks": [
+          {
+            "path": "lib/express.js",
+            "first": 36,
+            "last": 80,
+            "text": "function createApplication() {\n  var app = function(req, res, next) {\n    app.handle(req, res, next);\n  };\n\n  mixin(app, EventEmitter.prototype, false);"
+          },
+          {
+            "path": "examples/mvc/controllers/user-pet/index.js",
+            "first": 12,
+            "last": 22,
+            "text": "exports.create = function(req, res, next){\n  var id = req.params.user_id;\n  var user = db.users[id];\n  var body = req.body;\n  if (!user) return next('route');\n  var pet = { name: body.pet.name };"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 545,
+            "last": 589,
+            "text": "    view = cache[name];\n  }\n\n  // view\n  if (!view) {\n    var View = this.get('view');"
+          },
+          {
+            "path": "index.js",
+            "first": 1,
+            "last": 11,
+            "text": "/*!\n * express\n * Copyright(c) 2009-2013 TJ Holowaychuk\n * Copyright(c) 2013 Roman Shtylman\n * Copyright(c) 2014-2015 Douglas Christopher Wilson\n * MIT Licensed"
+          },
+          {
+            "path": "lib/express.js",
+            "first": 35,
+            "last": 79,
+            "text": "\nfunction createApplication() {\n  var app = function(req, res, next) {\n    app.handle(req, res, next);\n  };\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          21
+        ],
+        "anchors": [
+          {
+            "file": "lib/express.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-07",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does res.redirect set Location and the response status?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "How res.redirect sets Location header and response status code",
+          "keywords": [
+            "res.redirect",
+            "Location",
+            "statusCode"
+          ],
+          "files": [
+            "lib/response.js",
+            "test/res.redirect.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/response.js",
+          "start": 815,
+          "end": 867,
+          "check": "res.redirect"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 38,
+        "top_chunks": [
+          {
+            "path": "lib/response.js",
+            "first": 815,
+            "last": 859,
+            "text": "res.redirect = function redirect(url) {\n  var address = url;\n  var body;\n  var status = 302;\n\n  // allow status / url"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 65,
+            "last": 109,
+            "text": "res.status = function status(code) {\n  // Check if the status code is not an integer\n  if (!Number.isInteger(code)) {\n    throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`);\n  }\n  // Check if the status code is outside of Node's valid range"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 797,
+            "last": 841,
+            "text": "res.location = function location(url) {\n  return this.set('Location', encodeUrl(url));\n};\n\n/**\n * Redirect to the given `url` with optional response `status`"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 671,
+            "last": 715,
+            "text": "res.header = function header(field, val) {\n  if (arguments.length === 2) {\n    var value = Array.isArray(val)\n      ? val.map(String)\n      : String(val);\n"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 1026,
+            "last": 1050,
+            "text": "function stringify (value, replacer, spaces, escape) {\n  // v8 checks arguments.length for optimizing simple call\n  // https://bugs.chromium.org/p/v8/issues/detail?id=4730\n  var json = replacer || spaces\n    ? JSON.stringify(value, replacer, spaces)\n    : JSON.stringify(value);"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/response.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-b1",
+      "repo": "express",
+      "split": "tune",
+      "boundary": true,
+      "tags": [
+        "dependency-boundary"
+      ],
+      "question": "How does Express dispatch a request to a matching route handler?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Explain the request dispatch flow from incoming HTTP request to route handler execution in Express.",
+          "keywords": [
+            "dispatch",
+            "routing",
+            "matching",
+            "route handler"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router.js",
+            "lib/router/route.js",
+            "lib/request.js",
+            "lib/response.js"
+          ]
+        },
+        {
+          "requirement": "Define the core routing methods and how routes are registered and looked up.",
+          "keywords": [
+            "use",
+            "get",
+            "post",
+            "route",
+            "param"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router.js"
+          ]
+        },
+        {
+          "requirement": "Show the matching algorithm and handler invocation process.",
+          "keywords": [
+            "match",
+            "path-to-regexp",
+            "handler",
+            "middleware"
+          ],
+          "files": [
+            "lib/router.js",
+            "lib/router/route.js"
+          ]
+        },
+        {
+          "requirement": "Provide test files that cover routing and dispatch behavior.",
+          "keywords": [
+            "test",
+            "router",
+            "route"
+          ],
+          "files": [
+            "test/Router.js",
+            "test/Route.js",
+            "test/app.router.js",
+            "test/app.route.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "package.json",
+          "start": 57,
+          "end": 57,
+          "check": "router"
+        },
+        {
+          "file": "lib/express.js",
+          "start": 19,
+          "end": 19,
+          "check": "require('router')"
+        },
+        {
+          "file": "lib/application.js",
+          "start": 152,
+          "end": 178,
+          "check": "app.handle"
+        }
+      ],
+      "path_a": {
+        "recall@5": 0.0,
+        "all_covered@5": false,
+        "recall@10": 0.3333,
+        "all_covered@10": false,
+        "file_recall@10": 0.3333,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 34,
+        "top_chunks": [
+          {
+            "path": "test/Router.js",
+            "first": 94,
+            "last": 138,
+            "text": "    var handler = function (req, res) { res.end(new Error('wrong handler')) };\n    var router = new Router();\n\n    for (var i = 0; i < 6000; i++) {\n      router.get('/thing' + i, handler)\n    }"
+          },
+          {
+            "path": "examples/error/index.js",
+            "first": 20,
+            "last": 53,
+            "text": "function error(err, req, res, next) {\n  // log it\n  if (!test) console.error(err.stack);\n\n  // respond with 500 \"Internal Server Error\".\n  res.status(500);"
+          },
+          {
+            "path": "examples/web-service/index.js",
+            "first": 15,
+            "last": 59,
+            "text": "function error(status, msg) {\n  var err = new Error(msg);\n  err.status = status;\n  return err;\n}\n"
+          },
+          {
+            "path": "lib/request.js",
+            "first": 1,
+            "last": 45,
+            "text": "/*!\n * express\n * Copyright(c) 2009-2013 TJ Holowaychuk\n * Copyright(c) 2013 Roman Shtylman\n * Copyright(c) 2014-2015 Douglas Christopher Wilson\n * MIT Licensed"
+          },
+          {
+            "path": "lib/application.js",
+            "first": 35,
+            "last": 79,
+            "text": "\n/**\n * Application prototype.\n */\n\nvar app = exports = module.exports = {};"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1,
+          1,
+          1
+        ],
+        "anchors": [
+          {
+            "file": "package.json",
+            "hit": true,
+            "via": [
+              "list",
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/express.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-b2",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": true,
+      "tags": [
+        "dependency-boundary"
+      ],
+      "question": "What happens when no route matches and the default 404 is produced?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Identify where Express handles unmatched routes and generates the default 404 response",
+          "keywords": [
+            "404",
+            "not found",
+            "default",
+            "router",
+            "handle",
+            "finalhandler",
+            "respond"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/router/layer.js",
+            "lib/router/index.js",
+            "lib/response.js",
+            "test/app.routes.error.js",
+            "test/app.js"
+          ]
+        },
+        {
+          "requirement": "Trace the request flow from router to final 404 response",
+          "keywords": [
+            "next",
+            "err",
+            "status",
+            "send",
+            "res.status",
+            "res.send"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/response.js",
+            "lib/router/index.js"
+          ]
+        },
+        {
+          "requirement": "Find tests covering default 404 behavior and error page examples",
+          "keywords": [
+            "404",
+            "not found",
+            "default error",
+            "error pages"
+          ],
+          "files": [
+            "test/app.routes.error.js",
+            "test/acceptance/error.js",
+            "test/acceptance/error-pages.js",
+            "examples/error-pages/index.js",
+            "examples/error-pages/views/404.ejs"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "package.json",
+          "start": 46,
+          "end": 46,
+          "check": "finalhandler"
+        },
+        {
+          "file": "lib/application.js",
+          "start": 16,
+          "end": 16,
+          "check": "require('finalhandler')"
+        },
+        {
+          "file": "lib/application.js",
+          "start": 152,
+          "end": 178,
+          "check": "app.handle"
+        }
+      ],
+      "path_a": {
+        "recall@5": 0.3333,
+        "all_covered@5": false,
+        "recall@10": 0.3333,
+        "all_covered@10": false,
+        "file_recall@10": 0.6667,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 33,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 137,
+            "last": 181,
+            "text": "\n  if (env === 'production') {\n    this.enable('view cache');\n  }\n};\n"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 545,
+            "last": 589,
+            "text": " *\n * In addition to canonicalized MIME types you may\n * also use extnames mapped to these types:\n *\n *    res.format({\n *      text: function(){"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 69,
+            "last": 113,
+            "text": "  }\n  // Check if the status code is outside of Node's valid range\n  if (code < 100 || code > 999) {\n    throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`);\n  }\n"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 851,
+            "last": 895,
+            "text": "    },\n\n    default: function(){\n      body = '';\n    }\n  });"
+          },
+          {
+            "path": "lib/request.js",
+            "first": 69,
+            "last": 113,
+            "text": "  if (typeof name !== 'string') {\n    throw new TypeError('name must be a string to req.get');\n  }\n\n  var lc = name.toLowerCase();\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1,
+          1,
+          1
+        ],
+        "anchors": [
+          {
+            "file": "package.json",
+            "hit": true,
+            "via": [
+              "list",
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-b3",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": true,
+      "tags": [
+        "dependency-boundary"
+      ],
+      "question": "How does res.sendFile stream a file, and where is send implemented?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the sendFile implementation and trace how it streams a file to the response",
+          "keywords": [
+            "sendFile",
+            "stream",
+            "createReadStream",
+            "pipe",
+            "res.sendFile"
+          ],
+          "files": [
+            "lib/response.js",
+            "test/res.sendFile.js",
+            "Readme.md"
+          ]
+        },
+        {
+          "requirement": "Locate the send implementation used by sendFile and related response methods",
+          "keywords": [
+            "send",
+            "res.send",
+            "sendFile",
+            "Content-Type",
+            "headers"
+          ],
+          "files": [
+            "lib/response.js",
+            "test/res.send.js",
+            "test/res.sendFile.js"
+          ]
+        },
+        {
+          "requirement": "Identify supporting utilities for file stats, mime types, and range handling used during streaming",
+          "keywords": [
+            "mime",
+            "stat",
+            "range",
+            "headers",
+            "Content-Disposition"
+          ],
+          "files": [
+            "lib/utils.js",
+            "lib/response.js",
+            "package.json",
+            "test/res.sendFile.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "package.json",
+          "start": 58,
+          "end": 58,
+          "check": "send"
+        },
+        {
+          "file": "lib/response.js",
+          "start": 31,
+          "end": 31,
+          "check": "require('send')"
+        },
+        {
+          "file": "lib/response.js",
+          "start": 375,
+          "end": 417,
+          "check": "res.sendFile"
+        }
+      ],
+      "path_a": {
+        "recall@5": 0.3333,
+        "all_covered@5": false,
+        "recall@10": 0.3333,
+        "all_covered@10": false,
+        "file_recall@10": 0.6667,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 40,
+        "top_chunks": [
+          {
+            "path": "lib/response.js",
+            "first": 375,
+            "last": 419,
+            "text": "res.sendFile = function sendFile(path, options, callback) {\n  var done = callback;\n  var req = this.req;\n  var res = this;\n  var next = req.next;\n  var opts = options || {};"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 126,
+            "last": 170,
+            "text": "res.send = function send(body) {\n  var chunk = body;\n  var encoding;\n  var req = this.req;\n\n  // settings"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 508,
+            "last": 552,
+            "text": "res.type = function contentType(type) {\n  var ct = type.indexOf('/') === -1\n    ? (mime.contentType(type) || 'application/octet-stream')\n    : type;\n\n  return this.set('Content-Type', ct);"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 671,
+            "last": 715,
+            "text": "res.header = function header(field, val) {\n  if (arguments.length === 2) {\n    var value = Array.isArray(val)\n      ? val.map(String)\n      : String(val);\n"
+          },
+          {
+            "path": "test/support/tmpl.js",
+            "first": 6,
+            "last": 36,
+            "text": "  function onReadFile(err, str) {\n    if (err) {\n      callback(err);\n      return;\n    }\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1,
+          1,
+          1
+        ],
+        "anchors": [
+          {
+            "file": "package.json",
+            "hit": true,
+            "via": [
+              "list",
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/response.js",
+            "hit": true,
+            "via": [
+              "search"
+            ],
+            "range_len": 1
+          },
+          {
+            "file": "lib/response.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-01",
+      "repo": "regional",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does training run in run_training and where are the training arguments?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Identify how training runs in run_training and locate training arguments",
+          "keywords": [
+            "run_training",
+            "training arguments",
+            "TrainingArguments",
+            "Trainer",
+            "train.py",
+            "model.safetensors",
+            "training_args.bin"
+          ],
+          "files": [
+            "src/train.py",
+            "src/verify_before_train.py",
+            "models/best_model/training_args.bin",
+            "models/best_model/config.json",
+            "README.md"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/train.py",
+          "start": 122,
+          "end": 263,
+          "check": "run_training"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          35
+        ],
+        "passages_total": 27,
+        "top_chunks": [
+          {
+            "path": "src/train.py",
+            "first": 122,
+            "last": 166,
+            "text": "def run_training(args: argparse.Namespace):\n    set_seed(GLOBAL_SEED)\n    \n    data_dir = PROJECT_ROOT / \"data\" / \"processed\"\n    output_dir = PROJECT_ROOT / \"outputs\"\n    checkpoint_dir = PROJECT_ROOT / \"models\" / \"checkpoints\""
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 38,
+            "last": 82,
+            "text": "def set_seed(seed: int = GLOBAL_SEED) -> None:\n    \"\"\"Sets a global random seed across Python, NumPy, PyTorch CPU, and CUDA for exact reproducibility.\n\n    Args:\n        seed (int): The seed number to set (default: 42).\n    \"\"\""
+          },
+          {
+            "path": "src/train.py",
+            "first": 97,
+            "last": 141,
+            "text": "def check_resume_status(checkpoint_dir: Path, args: argparse.Namespace) -> str:\n    \"\"\"Checks for existing checkpoints and determines whether to resume.\"\"\"\n    if checkpoint_dir.exists() and any(checkpoint_dir.iterdir()):\n        if args.resume:\n            logger.info(\"Found existing checkpoints. Proceeding with resume.\")\n            return str(checkpoint_dir)"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 179,
+            "last": 223,
+            "text": "def create_dataloaders(\n    processed_dir: Path,\n    tokenizer: AutoTokenizer,\n    batch_size: int = 32,\n    max_length: int = 128,\n    num_workers: Optional[int] = None"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 105,
+            "last": 149,
+            "text": "class MultilingualSentimentDataset(Dataset):\n    \"\"\"Lazy PyTorch Dataset for Multilingual (English + Marathi) Sentiment Analysis.\n\n    Attributes:\n        df (pd.DataFrame): Validated input dataset.\n        tokenizer (AutoTokenizer): XLM-RoBERTa tokenizer."
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          142
+        ],
+        "anchors": [
+          {
+            "file": "src/train.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 142
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-02",
+      "repo": "regional",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How is compute_metrics implemented for evaluation?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Find the compute_metrics function implementation and understand how it evaluates the model.",
+          "keywords": [
+            "compute_metrics",
+            "evaluation",
+            "metrics",
+            "eval"
+          ],
+          "files": [
+            "src/evaluate.py",
+            "src/train.py"
+          ]
+        },
+        {
+          "requirement": "Understand the data format and labels used in the evaluation.",
+          "keywords": [
+            "labels",
+            "id2label",
+            "label2id",
+            "dataset"
+          ],
+          "files": [
+            "src/dataset.py",
+            "src/preprocess.py"
+          ]
+        },
+        {
+          "requirement": "Check for any specific evaluation configuration or arguments passed to compute_metrics.",
+          "keywords": [
+            "training_args",
+            "eval_args",
+            "prefix"
+          ],
+          "files": [
+            "src/train.py",
+            "models/best_model/config.json"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/train.py",
+          "start": 147,
+          "end": 173,
+          "check": "compute_metrics"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 26,
+        "top_chunks": [
+          {
+            "path": "src/train.py",
+            "first": 147,
+            "last": 191,
+            "text": "    def compute_metrics(eval_pred):\n        logits, labels = eval_pred\n        preds = np.argmax(logits, axis=1)\n        \n        # Overall Metrics\n        acc = accuracy_score(labels, preds)"
+          },
+          {
+            "path": "src/train.py",
+            "first": 103,
+            "last": 147,
+            "text": "        elif args.scratch:\n            logger.info(\"Found existing checkpoints, but --scratch flag provided. Clearing checkpoints...\")\n            shutil.rmtree(checkpoint_dir)\n            checkpoint_dir.mkdir(parents=True, exist_ok=True)\n            return None\n        else:"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 35,
+            "last": 79,
+            "text": "GLOBAL_SEED = 42\n\n\ndef set_seed(seed: int = GLOBAL_SEED) -> None:\n    \"\"\"Sets a global random seed across Python, NumPy, PyTorch CPU, and CUDA for exact reproducibility.\n"
+          },
+          {
+            "path": "src/train.py",
+            "first": 171,
+            "last": 215,
+            "text": "                metrics[f\"{lang}_macro_f1\"] = l_f1_mac\n                \n        return metrics\n\n    # 4. Initialize Model\n    logger.info(\"Initializing XLM-RoBERTa Model...\")"
+          },
+          {
+            "path": "src/train.py",
+            "first": 137,
+            "last": 181,
+            "text": "    train_loader, val_loader, _, data_collator = create_dataloaders(\n        processed_dir=data_dir,\n        tokenizer=tokenizer,\n        batch_size=args.batch_size,\n        max_length=128\n    )"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          27
+        ],
+        "anchors": [
+          {
+            "file": "src/train.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-03",
+      "repo": "regional",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "Where is create_dataloaders defined and what does it return?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the definition of create_dataloaders and determine its return value",
+          "keywords": [
+            "create_dataloaders",
+            "DataLoader",
+            "return",
+            "train_loader",
+            "val_loader",
+            "test_loader"
+          ],
+          "files": [
+            "src/dataset.py",
+            "src/train.py",
+            "src/preprocess.py",
+            "src/tokenize_and_benchmark.py",
+            "src/verify_before_train.py",
+            "README.md"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/dataset.py",
+          "start": 179,
+          "end": 262,
+          "check": "create_dataloaders"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 25,
+        "top_chunks": [
+          {
+            "path": "src/dataset.py",
+            "first": 179,
+            "last": 223,
+            "text": "def create_dataloaders(\n    processed_dir: Path,\n    tokenizer: AutoTokenizer,\n    batch_size: int = 32,\n    max_length: int = 128,\n    num_workers: Optional[int] = None"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 38,
+            "last": 82,
+            "text": "def set_seed(seed: int = GLOBAL_SEED) -> None:\n    \"\"\"Sets a global random seed across Python, NumPy, PyTorch CPU, and CUDA for exact reproducibility.\n\n    Args:\n        seed (int): The seed number to set (default: 42).\n    \"\"\""
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 105,
+            "last": 149,
+            "text": "class MultilingualSentimentDataset(Dataset):\n    \"\"\"Lazy PyTorch Dataset for Multilingual (English + Marathi) Sentiment Analysis.\n\n    Attributes:\n        df (pd.DataFrame): Validated input dataset.\n        tokenizer (AutoTokenizer): XLM-RoBERTa tokenizer."
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 54,
+            "last": 98,
+            "text": "def validate_dataframe(df: pd.DataFrame, split_name: str) -> None:\n    \"\"\"Performs strict data validation before tokenization.\n\n    Checks:\n    - No missing text values (NaN/Null).\n    - No empty or whitespace-only strings."
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 171,
+            "last": 215,
+            "text": "\n        return {\n            \"input_ids\": encoding[\"input_ids\"],\n            \"attention_mask\": encoding[\"attention_mask\"],\n            \"label\": label,\n        }"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          84
+        ],
+        "anchors": [
+          {
+            "file": "src/dataset.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 84
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-04",
+      "repo": "regional",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does MultilingualSentimentPredictor.predict produce a label and probabilities?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Explain the predict method's logic for label and probability generation.",
+          "keywords": [
+            "predict",
+            "label",
+            "probability",
+            "MultilingualSentimentPredictor"
+          ],
+          "files": [
+            "src/infer.py"
+          ]
+        },
+        {
+          "requirement": "Show the model inference pipeline from input text to output prediction.",
+          "keywords": [
+            "inference",
+            "forward pass",
+            "softmax",
+            "argmax"
+          ],
+          "files": [
+            "src/infer.py",
+            "src/preprocess.py"
+          ]
+        },
+        {
+          "requirement": "Detail how the fine-tuned XLM-RoBERTa model is loaded and used for prediction.",
+          "keywords": [
+            "model loading",
+            "xlm-roberta-base",
+            "safetensors",
+            "config.json"
+          ],
+          "files": [
+            "models/best_model/config.json",
+            "models/best_model/model.safetensors",
+            "src/infer.py"
+          ]
+        },
+        {
+          "requirement": "Explain the role of tokenization and preprocessing in the prediction pipeline.",
+          "keywords": [
+            "tokenizer",
+            "input_ids",
+            "attention_mask",
+            "max_length"
+          ],
+          "files": [
+            "src/tokenize_and_benchmark.py",
+            "src/preprocess.py",
+            "models/best_model/tokenizer.json",
+            "models/best_model/tokenizer_config.json"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/infer.py",
+          "start": 98,
+          "end": 159,
+          "check": "def predict("
+        },
+        {
+          "file": "src/infer.py",
+          "start": 42,
+          "end": 42,
+          "check": "LABEL_MAPPING"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "src/infer.py",
+            "first": 98,
+            "last": 142,
+            "text": "    def predict(self, text: Any) -> Dict[str, Any]:\n        \"\"\"Runs sentiment prediction on a single text input.\n\n        Args:\n            text (Any): Text string to analyze.\n"
+          },
+          {
+            "path": "src/infer.py",
+            "first": 50,
+            "last": 94,
+            "text": "class MultilingualSentimentPredictor:\n    \"\"\"Standalone predictor for multilingual sentiment analysis using XLM-RoBERTa.\"\"\"\n\n    def __init__(self, model_dir: Optional[Union[str, Path]] = None, device: Optional[str] = None):\n        \"\"\"Initializes predictor by loading tokenizer and best model.\n"
+          },
+          {
+            "path": "src/infer.py",
+            "first": 178,
+            "last": 213,
+            "text": "def format_cli_output(result: Dict[str, Any]) -> str:\n    \"\"\"Formats prediction dictionary into readable terminal text format.\"\"\"\n    if not result[\"success\"]:\n        return f\"\\nError: {result['error_message']}\\n\"\n\n    probs = result[\"probabilities\"]"
+          },
+          {
+            "path": "src/infer.py",
+            "first": 42,
+            "last": 86,
+            "text": "LABEL_MAPPING = {0: \"Negative\", 1: \"Neutral\", 2: \"Positive\"}\nSUPPORTED_LANGUAGES = {\n    \"en\": \"English\",\n    \"mr\": \"Marathi\",\n}\n"
+          },
+          {
+            "path": "app.py",
+            "first": 37,
+            "last": 81,
+            "text": "PREDICTOR = None\n\ndef get_predictor():\n    global PREDICTOR\n    if PREDICTOR is None:\n        logger.info(\"Initializing MultilingualSentimentPredictor for Gradio app...\")"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          62,
+          1
+        ],
+        "anchors": [
+          {
+            "file": "src/infer.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 62
+          },
+          {
+            "file": "src/infer.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-05",
+      "repo": "regional",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How are the language splits preprocessed and merged?",
+      "planner_intent": "overview",
+      "planner_parts": [
+        {
+          "requirement": "Understand how raw data splits (train/validation/test) per language are loaded, preprocessed, and merged into the final training dataset.",
+          "keywords": [
+            "preprocess",
+            "merge",
+            "language",
+            "split",
+            "dataset"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "src/dataset.py",
+            "README.md"
+          ]
+        },
+        {
+          "requirement": "Identify the specific functions or code blocks responsible for splitting data by language and combining them.",
+          "keywords": [
+            "split",
+            "merge",
+            "concat",
+            "language split"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "src/dataset.py"
+          ]
+        },
+        {
+          "requirement": "Check for any configuration or constants defining language lists or split ratios.",
+          "keywords": [
+            "config",
+            "language list",
+            "split ratio"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "requirements.txt",
+            "src/dataset.py"
+          ]
+        },
+        {
+          "requirement": "Understand the input/output format of the preprocessing pipeline to trace data flow.",
+          "keywords": [
+            "pipeline",
+            "input format",
+            "output format"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "src/dataset.py"
+          ]
+        },
+        {
+          "requirement": "Review how the merged dataset is used in training or evaluation steps.",
+          "keywords": [
+            "train",
+            "evaluate",
+            "dataset usage"
+          ],
+          "files": [
+            "src/train.py",
+            "src/evaluate.py",
+            "src/dataset.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/preprocess.py",
+          "start": 160,
+          "end": 240,
+          "check": "preprocess_and_merge_datasets"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          41
+        ],
+        "passages_total": 26,
+        "top_chunks": [
+          {
+            "path": "src/preprocess.py",
+            "first": 160,
+            "last": 204,
+            "text": "def preprocess_and_merge_datasets(\n    root_path: Path,\n    random_seed: int = 42\n) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:\n    \"\"\"Preprocesses and merges English and Marathi splits into data/processed/.\n"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 43,
+            "last": 87,
+            "text": "def load_and_standardize_split(\n    file_path: Path,\n    language_code: str,\n    label_map: Dict[Any, int],\n    expected_text_cols: List[str] = [\"text\"],\n    expected_label_cols: List[str] = [\"label\"]"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 137,
+            "last": 181,
+            "text": "    logger.info(f\"English Samples ('en'): {lang_counts.get('en', 0)}\")\n    logger.info(f\"Marathi Samples ('mr'): {lang_counts.get('mr', 0)}\")\n\n    # Class Distribution\n    class_counts = df[\"label\"].value_counts().to_dict()\n    class_percentages = (df[\"label\"].value_counts(normalize=True) * 100).to_dict()"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 171,
+            "last": 215,
+            "text": "        Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: (train_df, val_df, test_df)\n    \"\"\"\n    de_dir = root_path / \"DE\"\n    dm_dir = root_path / \"DM\"\n    processed_dir = root_path / \"data\" / \"processed\"\n    processed_dir.mkdir(parents=True, exist_ok=True)"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 205,
+            "last": 245,
+            "text": "        # 2. Remove duplicate text rows\n        init_dup_count = len(df)\n        df.drop_duplicates(subset=[\"text\"], inplace=True)\n        num_duplicates_removed = init_dup_count - len(df)\n\n        # 3. Reproducibly Shuffle"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          81
+        ],
+        "anchors": [
+          {
+            "file": "src/preprocess.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-06",
+      "repo": "regional",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "What evaluation scores were reported for the Marathi and English subsets?",
+      "planner_intent": "overview",
+      "planner_parts": [
+        {
+          "requirement": "Find evaluation scores for Marathi and English subsets.",
+          "keywords": [
+            "evaluation scores",
+            "Marathi",
+            "English",
+            "subset"
+          ],
+          "files": [
+            "README.md",
+            "src/evaluate.py",
+            "src/tokenize_and_benchmark.py",
+            "models/best_model/config.json"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "README.md",
+          "start": 49,
+          "end": 53,
+          "check": "73.55"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 23,
+        "top_chunks": [
+          {
+            "path": "README.md",
+            "first": 35,
+            "last": 79,
+            "text": "* **Task**: 3-Class Sequence Classification (`0: Negative`, `1: Neutral`, `2: Positive`)\n* **Fine-Tuning Setup**:\n  * **Precision**: Mixed Precision (FP16)\n  * **Optimizer**: AdamW (`learning_rate = 2e-5`, `weight_decay = 0.01`)\n  * **Batch Size**: 16 per device\n  * **Early Stopping**: Patience of 2 epochs monitored on Validation Loss"
+          },
+          {
+            "path": "README.md",
+            "first": 1,
+            "last": 45,
+            "text": "---\ntitle: Multilingual Sentiment Analyzer using XLM-RoBERTa\nemoji: \ud83c\udf0d\ncolorFrom: blue\ncolorTo: indigo\nsdk: gradio"
+          },
+          {
+            "path": "README.md",
+            "first": 69,
+            "last": 113,
+            "text": "```powershell\npython src/infer.py\n```\n\n### 3. Launch Gradio Interface Locally\n```powershell"
+          },
+          {
+            "path": "src/evaluate.py",
+            "first": 137,
+            "last": 181,
+            "text": "    y_pred = np.argmax(logits, axis=1)\n    y_true = predictions_output.label_ids\n    languages = df_test[\"language\"].values\n    \n    # 1. Save Raw Predictions\n    df_test[\"true_label\"] = [REVERSE_LABEL_MAPPING[lbl] for lbl in y_true]"
+          },
+          {
+            "path": "src/tokenize_and_benchmark.py",
+            "first": 1,
+            "last": 45,
+            "text": "\"\"\"\nTokenization Analysis, Inspection, and GPU Memory Benchmarking Module.\n\nPerforms:\n1. Full dataset tokenization without truncation to compute subword length statistics\n   (Min, Mean, Median, 95th, 99th, Max percentiles). Saves stats to outputs/token_statistics.json."
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "README.md",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-01",
+      "repo": "attendance",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does the teacher open a geofence session?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Identify the teacher geofence session page and its UI flow for opening a session",
+          "keywords": [
+            "TeacherGeoSession",
+            "open session",
+            "geofence",
+            "teacher",
+            "start session",
+            "button",
+            "onClick"
+          ],
+          "files": [
+            "src/pages/teacher/TeacherGeoSession.jsx",
+            "src/components/Sidebar.jsx",
+            "src/pages/teacher/TeacherDashboard.jsx"
+          ]
+        },
+        {
+          "requirement": "Find Firebase/Firestore service functions used to create or start a geofence session",
+          "keywords": [
+            "firestoreService",
+            "createSession",
+            "startSession",
+            "geofence",
+            "session",
+            "addDoc",
+            "collection"
+          ],
+          "files": [
+            "src/services/firestoreService.js",
+            "src/firebase.js",
+            "firestore.rules",
+            "firestore.indexes.json"
+          ]
+        },
+        {
+          "requirement": "Check authentication and authorization context for teacher role access",
+          "keywords": [
+            "AppContext",
+            "authService",
+            "teacher",
+            "role",
+            "ProtectedRoute",
+            "currentUser"
+          ],
+          "files": [
+            "src/context/AppContext.jsx",
+            "src/services/authService.js",
+            "src/components/ProtectedRoute.jsx",
+            "src/firebase.js"
+          ]
+        },
+        {
+          "requirement": "Review navigation and routing to the teacher geofence session page",
+          "keywords": [
+            "App.jsx",
+            "route",
+            "TeacherGeoSession",
+            "path",
+            "router"
+          ],
+          "files": [
+            "src/App.jsx",
+            "src/main.jsx",
+            "index.html"
+          ]
+        },
+        {
+          "requirement": "Look for tests or seed scripts related to geofence sessions",
+          "keywords": [
+            "seedFirestore",
+            "test",
+            "session",
+            "geofence",
+            "teacher"
+          ],
+          "files": [
+            "src/scripts/seedFirestore.js",
+            "package.json",
+            "eslint.config.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/pages/teacher/TeacherGeoSession.jsx",
+          "start": 77,
+          "end": 85,
+          "check": "openSession"
+        },
+        {
+          "file": "src/services/firestoreService.js",
+          "start": 116,
+          "end": 134,
+          "check": "startGeoSession"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 30,
+        "top_chunks": [
+          {
+            "path": "src/pages/teacher/TeacherGeoSession.jsx",
+            "first": 33,
+            "last": 77,
+            "text": "export default function TeacherGeoSession() {\n  const { state, dispatch } = useApp();\n\n  const [selectedClass, setSelectedClass] = useState(state.classes[0]?.id || '');\n  const [radius, setRadius]               = useState(100);\n  const [duration, setDuration]           = useState(60);"
+          },
+          {
+            "path": "src/pages/teacher/TeacherGeoSession.jsx",
+            "first": 77,
+            "last": 121,
+            "text": "  async function openSession() {\n    if (!teacherCoords) return;\n    const expiresAt = new Date(Date.now() + duration * 60000).toISOString();\n    try {\n      await startGeoSession(selectedClass, state.auth.userId, teacherCoords.lat, teacherCoords.lng, radius, expiresAt);\n    } catch (err) {"
+          },
+          {
+            "path": "src/pages/teacher/TeacherGeoSession.jsx",
+            "first": 87,
+            "last": 131,
+            "text": "  async function closeSession() {\n    try {\n      await stopGeoSession(selectedClass);\n      setLocStatus('idle');\n      setTeacherCoords(null);\n    } catch (err) {"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 116,
+            "last": 160,
+            "text": "export async function startGeoSession(classId, teacherId, latitude, longitude, radius = 10, expiresAt) {\n  try {\n    const sessionRef = doc(db, 'geoSessions', classId);\n    await setDoc(sessionRef, {\n      classId,\n      teacherId,"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 136,
+            "last": 160,
+            "text": "export async function stopGeoSession(classId) {\n  try {\n    const sessionRef = doc(db, 'geoSessions', classId);\n    await updateDoc(sessionRef, {\n      isActive: false\n    });"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          9,
+          19
+        ],
+        "anchors": [
+          {
+            "file": "src/pages/teacher/TeacherGeoSession.jsx",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 9
+          },
+          {
+            "file": "src/services/firestoreService.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-02",
+      "repo": "attendance",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does the student check whether they are within the geofence radius?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Identify the component or service responsible for geofence radius validation for students.",
+          "keywords": [
+            "geofence",
+            "radius",
+            "StudentGeoMark",
+            "StudentAttendance",
+            "StudentDashboard"
+          ],
+          "files": [
+            "src/pages/student/StudentGeoMark.jsx",
+            "src/pages/student/StudentAttendance.jsx",
+            "src/pages/student/StudentDashboard.jsx",
+            "src/firebase.js",
+            "src/services/firestoreService.js"
+          ]
+        },
+        {
+          "requirement": "Find the logic that calculates or compares distance against a defined radius.",
+          "keywords": [
+            "geofence",
+            "distance",
+            "radius",
+            "haversine",
+            "Google Maps",
+            "within"
+          ],
+          "files": [
+            "src/components/GeoRadarAnimation.jsx",
+            "src/firebase.js",
+            "src/services/firestoreService.js"
+          ]
+        },
+        {
+          "requirement": "Review how the geofence state is managed and persisted (e.g., context, Firestore).",
+          "keywords": [
+            "geofence",
+            "context",
+            "AppContext",
+            "Firestore",
+            "attendance"
+          ],
+          "files": [
+            "src/context/AppContext.jsx",
+            "src/services/firestoreService.js",
+            "src/firebase.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/pages/student/StudentGeoMark.jsx",
+          "start": 24,
+          "end": 57,
+          "check": "checkLocation"
+        },
+        {
+          "file": "src/context/AppContext.jsx",
+          "start": 258,
+          "end": 266,
+          "check": "haversineDistance"
+        }
+      ],
+      "path_a": {
+        "recall@5": 0.5,
+        "all_covered@5": false,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          45
+        ],
+        "passages_total": 30,
+        "top_chunks": [
+          {
+            "path": "src/pages/student/StudentGeoMark.jsx",
+            "first": 9,
+            "last": 53,
+            "text": "export default function StudentGeoMark() {\n  const { state } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));\n\n  // Per-class geo check state"
+          },
+          {
+            "path": "src/pages/student/StudentMarkAttendance.jsx",
+            "first": 4,
+            "last": 48,
+            "text": "export default function StudentMarkAttendance() {\n  const { state, dispatch } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));\n\n  const today = new Date().toISOString().split('T')[0];"
+          },
+          {
+            "path": "src/pages/student/StudentAttendance.jsx",
+            "first": 8,
+            "last": 52,
+            "text": "export default function StudentAttendance() {\n  const { state } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const summary = getStudentAttendanceSummary(state, state.activeStudentId);\n\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));"
+          },
+          {
+            "path": "src/pages/student/StudentDashboard.jsx",
+            "first": 23,
+            "last": 67,
+            "text": "export default function StudentDashboard() {\n  const { state, dispatch } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const summary = getStudentAttendanceSummary(state, state.activeStudentId);\n\n  const overallPct = (() => {"
+          },
+          {
+            "path": "src/pages/student/StudentGeoMark.jsx",
+            "first": 24,
+            "last": 68,
+            "text": "  function checkLocation(classId, session) {\n    if (!navigator.geolocation) {\n      setClassGeo(classId, { status: 'error', message: 'Geolocation is not supported by your browser.' });\n      return;\n    }\n    setClassGeo(classId, { status: 'scanning', distance: null, message: '' });"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          34,
+          10
+        ],
+        "anchors": [
+          {
+            "file": "src/pages/student/StudentGeoMark.jsx",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 34
+          },
+          {
+            "file": "src/context/AppContext.jsx",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-03",
+      "repo": "attendance",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "How does login work with Firebase email and password?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Understand the authentication flow for Firebase email/password login, including entry points, service layer, context integration, and route protection.",
+          "keywords": [
+            "firebase",
+            "email",
+            "password",
+            "login",
+            "auth",
+            "authentication"
+          ],
+          "files": [
+            "src/services/authService.js",
+            "src/context/AppContext.jsx",
+            "src/pages/auth/LoginPage.jsx",
+            "src/components/ProtectedRoute.jsx",
+            "src/firebase.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/services/authService.js",
+          "start": 41,
+          "end": 59,
+          "check": "loginUser"
+        },
+        {
+          "file": "src/firebase.js",
+          "start": 15,
+          "end": 17,
+          "check": "getFirestore"
+        }
+      ],
+      "path_a": {
+        "recall@5": 0.5,
+        "all_covered@5": false,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45,
+          19
+        ],
+        "passages_total": 28,
+        "top_chunks": [
+          {
+            "path": "src/services/authService.js",
+            "first": 1,
+            "last": 45,
+            "text": "import { \n  createUserWithEmailAndPassword, \n  signInWithEmailAndPassword, \n  signOut,\n  onAuthStateChanged\n} from 'firebase/auth';"
+          },
+          {
+            "path": "src/pages/auth/LoginPage.jsx",
+            "first": 35,
+            "last": 79,
+            "text": "  \n  const [showPwd, setShowPwd]   = useState(false);\n  const [error, setError]       = useState('');\n  const [loading, setLoading]   = useState(false);\n\n  useEffect(() => {"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 35,
+            "last": 79,
+            "text": "  }\n}\n\n/**\n * Log in an existing user and fetch their profile.\n */"
+          },
+          {
+            "path": "src/components/ProtectedRoute.jsx",
+            "first": 1,
+            "last": 32,
+            "text": "import { useEffect } from 'react';\nimport { useNavigate, useLocation } from 'react-router-dom';\nimport { useApp } from '../context/AppContext';\n\n/**\n * ProtectedRoute \u2014 wraps a route element, redirects to login if not authenticated."
+          },
+          {
+            "path": "src/context/AppContext.jsx",
+            "first": 1,
+            "last": 45,
+            "text": "import { createContext, useContext, useReducer, useEffect } from 'react';\nimport { subscribeToAuthChanges } from '../services/authService';\nimport { subscribeToClasses, subscribeToAttendance, subscribeToGeoSessions, subscribeToUsers } from '../services/firestoreService';\n\n// \u2500\u2500\u2500 Initial Data (mock data for classes/attendance kept for Phase 3) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          19,
+          1
+        ],
+        "anchors": [
+          {
+            "file": "src/services/authService.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 19
+          },
+          {
+            "file": "src/firebase.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-04",
+      "repo": "attendance",
+      "split": "tune",
+      "boundary": false,
+      "tags": [],
+      "question": "What do the Firestore security rules allow?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Analyze Firestore security rules to determine what operations are permitted.",
+          "keywords": [
+            "firestore security rules",
+            "allow",
+            "read",
+            "write",
+            "auth",
+            "request"
+          ],
+          "files": [
+            "firestore.rules"
+          ]
+        },
+        {
+          "requirement": "Understand how rules are applied and any conditional logic based on authentication state.",
+          "keywords": [
+            "authentication",
+            "request.auth",
+            "request.auth.uid"
+          ],
+          "files": [
+            "firestore.rules",
+            "src/firebase.js",
+            "src/services/firestoreService.js"
+          ]
+        },
+        {
+          "requirement": "Identify any role-based access patterns or restrictions defined in the rules.",
+          "keywords": [
+            "role",
+            "teacher",
+            "student",
+            "admin"
+          ],
+          "files": [
+            "firestore.rules"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "firestore.rules",
+          "start": 4,
+          "end": 15,
+          "check": "allow"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          18
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "firebase.json",
+            "first": 1,
+            "last": 27,
+            "text": "{\n  \"firestore\": {\n    \"database\": \"(default)\",\n    \"location\": \"us-central1\",\n    \"rules\": \"firestore.rules\",\n    \"indexes\": \"firestore.indexes.json\""
+          },
+          {
+            "path": "firestore.indexes.json",
+            "first": 1,
+            "last": 45,
+            "text": "{\n  // Example (Standard Edition):\n  //\n  // \"indexes\": [\n  //   {\n  //     \"collectionGroup\": \"widgets\","
+          },
+          {
+            "path": "firestore.rules",
+            "first": 1,
+            "last": 18,
+            "text": "rules_version='2'\n\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      // This rule allows anyone with your database reference to view, edit,"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 1,
+            "last": 45,
+            "text": "import { \n  createUserWithEmailAndPassword, \n  signInWithEmailAndPassword, \n  signOut,\n  onAuthStateChanged\n} from 'firebase/auth';"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 69,
+            "last": 113,
+            "text": "    return { id: docId, studentId, classId, date: dateStr, status };\n  } catch (error) {\n    console.error(\"Error marking attendance:\", error);\n    throw error;\n  }\n}"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 0.0,
+        "all_covered": false,
+        "range_len@10": [],
+        "anchors": [
+          {
+            "file": "firestore.rules",
+            "hit": false,
+            "via": [],
+            "range_len": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-05",
+      "repo": "attendance",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How is attendance marked in Firestore?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Identify Firestore collections, documents, and fields used to record attendance",
+          "keywords": [
+            "attendance",
+            "Firestore",
+            "collection",
+            "doc",
+            "set",
+            "add",
+            "studentId",
+            "classId",
+            "date",
+            "status",
+            "present",
+            "absent"
+          ],
+          "files": [
+            "src/services/firestoreService.js",
+            "src/pages/student/StudentMarkAttendance.jsx",
+            "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "firestore.rules",
+            "firestore.indexes.json"
+          ]
+        },
+        {
+          "requirement": "Trace student-side attendance marking flow and UI",
+          "keywords": [
+            "StudentMarkAttendance",
+            "markAttendance",
+            "onSubmit",
+            "handleSubmit",
+            "geo",
+            "location",
+            "timestamp"
+          ],
+          "files": [
+            "src/pages/student/StudentMarkAttendance.jsx",
+            "src/pages/student/StudentGeoMark.jsx",
+            "src/context/AppContext.jsx",
+            "src/firebase.js"
+          ]
+        },
+        {
+          "requirement": "Trace teacher-side attendance marking flow and UI",
+          "keywords": [
+            "TeacherMarkAttendance",
+            "TeacherClasses",
+            "mark",
+            "update",
+            "attendance"
+          ],
+          "files": [
+            "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "src/pages/teacher/TeacherClasses.jsx",
+            "src/pages/teacher/TeacherDashboard.jsx",
+            "src/services/authService.js"
+          ]
+        },
+        {
+          "requirement": "Review Firestore security rules governing attendance writes",
+          "keywords": [
+            "match",
+            "allow",
+            "write",
+            "create",
+            "update",
+            "attendance",
+            "request.auth",
+            "resource.data"
+          ],
+          "files": [
+            "firestore.rules",
+            "firebase.json",
+            "src/firebase.js"
+          ]
+        },
+        {
+          "requirement": "Check seed script for attendance data shape and example documents",
+          "keywords": [
+            "seedFirestore",
+            "attendance",
+            "batch",
+            "setDoc",
+            "collection"
+          ],
+          "files": [
+            "src/scripts/seedFirestore.js",
+            "package.json",
+            "README.md"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/services/firestoreService.js",
+          "start": 58,
+          "end": 74,
+          "check": "markAttendance"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 36,
+        "top_chunks": [
+          {
+            "path": "src/pages/student/StudentMarkAttendance.jsx",
+            "first": 4,
+            "last": 48,
+            "text": "export default function StudentMarkAttendance() {\n  const { state, dispatch } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));\n\n  const today = new Date().toISOString().split('T')[0];"
+          },
+          {
+            "path": "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "first": 29,
+            "last": 73,
+            "text": "export default function TeacherMarkAttendance() {\n  const { state } = useApp();\n  const [selectedClass, setSelectedClass] = useState(state.classes[0]?.id || '');\n  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);\n  const [draft, setDraft] = useState({});\n  const [saved, setSaved] = useState(false);"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 58,
+            "last": 102,
+            "text": "export async function markAttendance(studentId, classId, dateStr, status = 'present') {\n  try {\n    const docId = `${classId}_${dateStr}_${studentId}`;\n    const docRef = doc(db, 'attendance', docId);\n    await setDoc(docRef, {\n      studentId,"
+          },
+          {
+            "path": "src/pages/student/StudentAttendance.jsx",
+            "first": 8,
+            "last": 52,
+            "text": "export default function StudentAttendance() {\n  const { state } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const summary = getStudentAttendanceSummary(state, state.activeStudentId);\n\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 88,
+            "last": 132,
+            "text": "export async function markBulkAttendance(classId, dateStr, recordsObj) {\n  try {\n    const batch = writeBatch(db);\n    for (const [studentId, status] of Object.entries(recordsObj)) {\n      // For a proper bulk, we'd need to check if exists, but we can also use composite ID\n      // To simplify and avoid reading all, we set a doc ID based on class_date_student"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          17
+        ],
+        "anchors": [
+          {
+            "file": "src/services/firestoreService.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-06",
+      "repo": "attendance",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How are routes protected by user role?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Identify how ProtectedRoute enforces role-based access and what role values it checks",
+          "keywords": [
+            "ProtectedRoute",
+            "role",
+            "userRole",
+            "isAuthenticated",
+            "children",
+            "redirect"
+          ],
+          "files": [
+            "src/components/ProtectedRoute.jsx",
+            "src/context/AppContext.jsx",
+            "src/App.jsx"
+          ]
+        },
+        {
+          "requirement": "Map role-specific pages to their expected user roles",
+          "keywords": [
+            "student",
+            "teacher",
+            "StudentDashboard",
+            "TeacherDashboard",
+            "role-based routing"
+          ],
+          "files": [
+            "src/pages/student/StudentDashboard.jsx",
+            "src/pages/teacher/TeacherDashboard.jsx",
+            "src/App.jsx"
+          ]
+        },
+        {
+          "requirement": "Determine how the current user role is stored and provided to route guards",
+          "keywords": [
+            "AppContext",
+            "useContext",
+            "currentUser",
+            "role",
+            "authState"
+          ],
+          "files": [
+            "src/context/AppContext.jsx",
+            "src/firebase.js",
+            "src/services/authService.js"
+          ]
+        },
+        {
+          "requirement": "Locate all route definitions and role conditions in the router configuration",
+          "keywords": [
+            "react-router",
+            "Route",
+            "path",
+            "element",
+            "ProtectedRoute"
+          ],
+          "files": [
+            "src/App.jsx",
+            "src/components/ProtectedRoute.jsx"
+          ]
+        },
+        {
+          "requirement": "Find tests or documentation describing role-based route protection",
+          "keywords": [
+            "test",
+            "spec",
+            "role",
+            "protected route",
+            "README"
+          ],
+          "files": [
+            "README.md",
+            "src/components/ProtectedRoute.jsx"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/components/ProtectedRoute.jsx",
+          "start": 9,
+          "end": 31,
+          "check": "ProtectedRoute"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          24
+        ],
+        "passages_total": 29,
+        "top_chunks": [
+          {
+            "path": "src/components/ProtectedRoute.jsx",
+            "first": 9,
+            "last": 32,
+            "text": "export default function ProtectedRoute({ children, requiredRole }) {\n  const { state } = useApp();\n  const navigate = useNavigate();\n  const location = useLocation();\n  const { isLoggedIn, role } = state.auth;\n"
+          },
+          {
+            "path": "src/pages/Landing.jsx",
+            "first": 3,
+            "last": 47,
+            "text": "const ROLES = [\n  {\n    role: 'teacher',\n    title: 'Teacher Portal',\n    desc: 'Manage classes, mark attendance, open geo-fenced sessions, and view comprehensive reports.',\n    icon: '\ud83c\udf93',"
+          },
+          {
+            "path": "src/context/AppContext.jsx",
+            "first": 250,
+            "last": 294,
+            "text": "export function useApp() {\n  const ctx = useContext(AppContext);\n  if (!ctx) throw new Error('useApp must be used within AppProvider');\n  return ctx;\n}\n"
+          },
+          {
+            "path": "src/components/ProtectedRoute.jsx",
+            "first": 1,
+            "last": 32,
+            "text": "import { useEffect } from 'react';\nimport { useNavigate, useLocation } from 'react-router-dom';\nimport { useApp } from '../context/AppContext';\n\n/**\n * ProtectedRoute \u2014 wraps a route element, redirects to login if not authenticated."
+          },
+          {
+            "path": "src/pages/teacher/TeacherDashboard.jsx",
+            "first": 1,
+            "last": 45,
+            "text": "import { useApp, getClassAttendanceSummary } from '../../context/AppContext';\n\nexport default function TeacherDashboard() {\n  const { state } = useApp();\n  const teacher = state.teacher;\n  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "src/components/ProtectedRoute.jsx",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-09",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does HTTPDigestAuth.handle_401 retry a 401 response?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate HTTPDigestAuth class and its handle_401 method to understand how it retries a 401 response",
+          "keywords": [
+            "HTTPDigestAuth",
+            "handle_401",
+            "401",
+            "retry",
+            "WWW-Authenticate",
+            "digest",
+            "nonce",
+            "opaque",
+            "qop",
+            "cnonce",
+            "nc"
+          ],
+          "files": [
+            "src/requests/auth.py",
+            "tests/test_requests.py",
+            "docs/user/authentication.rst"
+          ]
+        },
+        {
+          "requirement": "Inspect how handle_401 is invoked from the request/session flow",
+          "keywords": [
+            "handle_401",
+            "send",
+            "prepare_request",
+            "auth",
+            "response",
+            "hooks"
+          ],
+          "files": [
+            "src/requests/sessions.py",
+            "src/requests/models.py",
+            "src/requests/auth.py"
+          ]
+        },
+        {
+          "requirement": "Review digest authentication RFC-related implementation details and tests",
+          "keywords": [
+            "digest auth",
+            "RFC 2617",
+            "RFC 7616",
+            "Authorization header",
+            "test_digest"
+          ],
+          "files": [
+            "src/requests/auth.py",
+            "tests/test_requests.py",
+            "docs/user/authentication.rst"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/auth.py",
+          "start": 273,
+          "end": 319,
+          "check": "handle_401"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 32,
+        "top_chunks": [
+          {
+            "path": "src/requests/auth.py",
+            "first": 273,
+            "last": 317,
+            "text": "    def handle_401(self, r: Response, **kwargs: Any) -> Response:\n        \"\"\"\n        Takes the given response and tries digest-auth, if needed.\n\n        :rtype: requests.Response\n        \"\"\""
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 124,
+            "last": 168,
+            "text": "class HTTPDigestAuth(AuthBase):\n    \"\"\"Attaches HTTP Digest Authentication to the given Request object.\"\"\"\n\n    username: bytes | str\n    password: bytes | str\n    _thread_local: threading.local"
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 345,
+            "last": 354,
+            "text": "    def __eq__(self, other: object) -> bool:\n        return all(\n            [\n                self.username == getattr(other, \"username\", None),\n                self.password == getattr(other, \"password\", None),\n            ]"
+          },
+          {
+            "path": "src/requests/auth.py",
+            "first": 353,
+            "last": 354,
+            "text": "    def __ne__(self, other: Any) -> bool:\n        return not self == other"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 670,
+            "last": 714,
+            "text": "    def prepare_auth(\n        self,\n        auth: _t.AuthType,\n        url: _t.UriType = \"\",\n    ) -> None:\n        \"\"\"Prepares the given HTTP auth data.\"\"\""
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          47
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/auth.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 47
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-10",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does Response.iter_content stream the response body in chunks?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Understand how Response.iter_content chunks the response body.",
+          "keywords": [
+            "iter_content",
+            "stream",
+            "chunk",
+            "response body"
+          ],
+          "files": [
+            "src/requests/models.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/models.py",
+          "start": 914,
+          "end": 977,
+          "check": "iter_content"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 33,
+        "top_chunks": [
+          {
+            "path": "src/requests/models.py",
+            "first": 907,
+            "last": 951,
+            "text": "    def iter_content(\n        self, chunk_size: int | None = 1, decode_unicode: Literal[False] = False\n    ) -> Iterator[bytes]: ...\n    @overload\n    def iter_content(\n        self, chunk_size: int | None = 1, *, decode_unicode: Literal[True]"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 911,
+            "last": 955,
+            "text": "    def iter_content(\n        self, chunk_size: int | None = 1, *, decode_unicode: Literal[True]\n    ) -> Iterator[str | bytes]: ...\n    def iter_content(\n        self, chunk_size: int | None = 1, decode_unicode: bool = False\n    ) -> Iterator[str | bytes]:"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 914,
+            "last": 958,
+            "text": "    def iter_content(\n        self, chunk_size: int | None = 1, decode_unicode: bool = False\n    ) -> Iterator[str | bytes]:\n        \"\"\"Iterates over the response data.  When stream=True is set on the\n        request, this avoids reading the content at once into memory for\n        large responses.  The chunk size is the number of bytes it should"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 104,
+            "last": 148,
+            "text": "CONTENT_CHUNK_SIZE: int = 10 * 1024\nITER_CHUNK_SIZE: int = 512\n\n\nclass RequestEncodingMixin:\n    url: str | None"
+          },
+          {
+            "path": "src/requests/models.py",
+            "first": 105,
+            "last": 149,
+            "text": "ITER_CHUNK_SIZE: int = 512\n\n\nclass RequestEncodingMixin:\n    url: str | None\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          64
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/models.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "req-11",
+      "repo": "requests",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does HTTPAdapter.build_response convert a urllib3 response?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate and analyze the HTTPAdapter.build_response method implementation",
+          "keywords": [
+            "HTTPAdapter",
+            "build_response",
+            "urllib3",
+            "response",
+            "convert"
+          ],
+          "files": [
+            "src/requests/adapters.py"
+          ]
+        },
+        {
+          "requirement": "Identify the urllib3 response type and its attributes used during conversion",
+          "keywords": [
+            "urllib3",
+            "HTTPResponse",
+            "headers",
+            "status",
+            "reason",
+            "data"
+          ],
+          "files": [
+            "src/requests/adapters.py",
+            "src/requests/models.py"
+          ]
+        },
+        {
+          "requirement": "Trace how the converted response is used in the request lifecycle",
+          "keywords": [
+            "send",
+            "request",
+            "Response",
+            "build_response"
+          ],
+          "files": [
+            "src/requests/adapters.py",
+            "src/requests/sessions.py",
+            "src/requests/models.py"
+          ]
+        },
+        {
+          "requirement": "Review tests covering build_response behavior",
+          "keywords": [
+            "test_adapters",
+            "build_response",
+            "HTTPAdapter"
+          ],
+          "files": [
+            "tests/test_adapters.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/requests/adapters.py",
+          "start": 365,
+          "end": 401,
+          "check": "build_response"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 32,
+        "top_chunks": [
+          {
+            "path": "src/requests/adapters.py",
+            "first": 365,
+            "last": 409,
+            "text": "    def build_response(self, req: PreparedRequest, resp: Any) -> Response:\n        \"\"\"Builds a :class:`Response <requests.Response>` object from a urllib3\n        response. This should not be called from user code, and is only exposed\n        for use when subclassing the\n        :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`\n"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 2122,
+            "last": 2166,
+            "text": "        def build_response(*args, **kwargs):\n            resp = org_build_response(*args, **kwargs)\n            if not self._patched_response:\n                resp.raw.headers[\"content-encoding\"] = \"gzip\"\n                self._patched_response = True\n            return resp"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 2620,
+            "last": 2664,
+            "text": "    def build_response(self):\n        request = self.calls[-1].args[0]\n        r = requests.Response()\n        r.url = request.url\n\n        try:"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 2131,
+            "last": 2175,
+            "text": "    def test_redirect_with_wrong_gzipped_header(self, httpbin):\n        s = requests.Session()\n        url = httpbin(\"redirect/1\")\n        self._patch_adapter_gzipped_redirect(s, url)\n        s.get(url)\n"
+          },
+          {
+            "path": "tests/test_requests.py",
+            "first": 2148,
+            "last": 2192,
+            "text": "    def test_basic_auth_str_is_always_native(self, username, password, auth_str):\n        s = _basic_auth_str(username, password)\n        assert isinstance(s, builtin_str)\n        assert s == auth_str\n\n    def test_requests_history_is_saved(self, httpbin):"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          37
+        ],
+        "anchors": [
+          {
+            "file": "src/requests/adapters.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-08",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does res.json serialize an object and set the content type?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Understand how res.json serializes a JavaScript object to JSON and sets the Content-Type header.",
+          "keywords": [
+            "res.json",
+            "serialize",
+            "content-type",
+            "json"
+          ],
+          "files": [
+            "lib/response.js",
+            "test/res.json.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/response.js",
+          "start": 236,
+          "end": 250,
+          "check": "res.json"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 37,
+        "top_chunks": [
+          {
+            "path": "lib/response.js",
+            "first": 236,
+            "last": 280,
+            "text": "res.json = function json(obj) {\n  // settings\n  var app = this.app;\n  var escape = app.get('json escape')\n  var replacer = app.get('json replacer');\n  var spaces = app.get('json spaces');"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 508,
+            "last": 552,
+            "text": "res.type = function contentType(type) {\n  var ct = type.indexOf('/') === -1\n    ? (mime.contentType(type) || 'application/octet-stream')\n    : type;\n\n  return this.set('Content-Type', ct);"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 671,
+            "last": 715,
+            "text": "res.header = function header(field, val) {\n  if (arguments.length === 2) {\n    var value = Array.isArray(val)\n      ? val.map(String)\n      : String(val);\n"
+          },
+          {
+            "path": "examples/content-negotiation/users.js",
+            "first": 17,
+            "last": 19,
+            "text": "exports.json = function(req, res){\n  res.json(users);\n};"
+          },
+          {
+            "path": "lib/response.js",
+            "first": 1026,
+            "last": 1050,
+            "text": "function stringify (value, replacer, spaces, escape) {\n  // v8 checks arguments.length for optimizing simple call\n  // https://bugs.chromium.org/p/v8/issues/detail?id=4730\n  var json = replacer || spaces\n    ? JSON.stringify(value, replacer, spaces)\n    : JSON.stringify(value);"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/response.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-09",
+      "repo": "express",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does app.render render a view template?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Locate the implementation of the render method on the application object and trace how it processes view templates.",
+          "keywords": [
+            "app.render",
+            "view",
+            "template",
+            "render method"
+          ],
+          "files": [
+            "lib/application.js",
+            "lib/view.js",
+            "test/app.render.js"
+          ]
+        },
+        {
+          "requirement": "Understand the view engine resolution and template rendering flow initiated by app.render.",
+          "keywords": [
+            "view engine",
+            "template engine",
+            "render",
+            "express"
+          ],
+          "files": [
+            "lib/view.js",
+            "lib/application.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "lib/application.js",
+          "start": 522,
+          "end": 575,
+          "check": "app.render"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 41,
+        "top_chunks": [
+          {
+            "path": "lib/application.js",
+            "first": 522,
+            "last": 566,
+            "text": "app.render = function render(name, options, callback) {\n  var cache = this.cache;\n  var done = callback;\n  var engines = this.engines;\n  var opts = options || {};\n  var view;"
+          },
+          {
+            "path": "lib/view.js",
+            "first": 133,
+            "last": 177,
+            "text": "View.prototype.render = function render(options, callback) {\n  var sync = true;\n\n  debug('render \"%s\"', this.path);\n\n  // render, normalizing sync callbacks"
+          },
+          {
+            "path": "test/app.render.js",
+            "first": 95,
+            "last": 139,
+            "text": "      View.prototype.render = function(options, fn){\n        throw new Error('err!');\n      };\n\n      app.set('view', View);\n"
+          },
+          {
+            "path": "test/app.render.js",
+            "first": 286,
+            "last": 330,
+            "text": "        View.prototype.render = function(options, fn){\n          fn(null, 'abstract engine');\n        };\n\n        app.set('view', View);\n"
+          },
+          {
+            "path": "test/app.render.js",
+            "first": 307,
+            "last": 351,
+            "text": "        View.prototype.render = function(){\n          throw new Error('render should not be called');\n        };\n\n        app.set('view', View);\n"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "lib/application.js",
+            "hit": true,
+            "via": [
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-07",
+      "repo": "regional",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does load_and_standardize_split clean text and map labels?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the definition of load_and_standardize_split and inspect its text cleaning logic",
+          "keywords": [
+            "load_and_standardize_split",
+            "clean",
+            "text",
+            "standardize",
+            "preprocess"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "src/dataset.py",
+            "src/inspect_data.py"
+          ]
+        },
+        {
+          "requirement": "Inspect label mapping logic used by load_and_standardize_split",
+          "keywords": [
+            "label",
+            "map",
+            "mapping",
+            "Negative",
+            "Neutral",
+            "Positive",
+            "0",
+            "1",
+            "2"
+          ],
+          "files": [
+            "src/preprocess.py",
+            "src/dataset.py",
+            "src/train.py",
+            "README.md"
+          ]
+        },
+        {
+          "requirement": "Find call sites of load_and_standardize_split to understand input data format",
+          "keywords": [
+            "load_and_standardize_split",
+            "call",
+            "usage",
+            "split",
+            "train",
+            "test"
+          ],
+          "files": [
+            "src/train.py",
+            "src/verify_before_train.py",
+            "src/inspect_data.py",
+            "src/evaluate.py"
+          ]
+        },
+        {
+          "requirement": "Review related configuration and documentation for label conventions",
+          "keywords": [
+            "label",
+            "config",
+            "sentiment",
+            "classes",
+            "documentation"
+          ],
+          "files": [
+            "README.md",
+            "models/best_model/config.json",
+            "src/setup_project.py"
+          ]
+        },
+        {
+          "requirement": "Check tests or validation scripts that exercise load_and_standardize_split",
+          "keywords": [
+            "test",
+            "validate",
+            "load_and_standardize_split",
+            "assert",
+            "label"
+          ],
+          "files": [
+            "src/verify_before_train.py",
+            "src/inspect_data.py",
+            "src/evaluate.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/preprocess.py",
+          "start": 43,
+          "end": 118,
+          "check": "load_and_standardize_split"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 31,
+        "top_chunks": [
+          {
+            "path": "src/preprocess.py",
+            "first": 43,
+            "last": 87,
+            "text": "def load_and_standardize_split(\n    file_path: Path,\n    language_code: str,\n    label_map: Dict[Any, int],\n    expected_text_cols: List[str] = [\"text\"],\n    expected_label_cols: List[str] = [\"label\"]"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 160,
+            "last": 204,
+            "text": "def preprocess_and_merge_datasets(\n    root_path: Path,\n    random_seed: int = 42\n) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:\n    \"\"\"Preprocesses and merges English and Marathi splits into data/processed/.\n"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 121,
+            "last": 165,
+            "text": "def print_split_summary(split_name: str, df: pd.DataFrame, num_duplicates_removed: int, num_empty_removed: int) -> None:\n    \"\"\"Logs a detailed preprocessing summary for a given dataset split.\n\n    Args:\n        split_name (str): Name of dataset split (Train, Validation, Test).\n        df (pd.DataFrame): Processed DataFrame split."
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 24,
+            "last": 68,
+            "text": "MARATHI_LABEL_MAP: Dict[Any, int] = {\n    -1: 0,   # Negative -> 0\n    0: 1,    # Neutral  -> 1\n    1: 2,    # Positive -> 2\n    \"-1\": 0,\n    \"0\": 1,"
+          },
+          {
+            "path": "src/preprocess.py",
+            "first": 33,
+            "last": 77,
+            "text": "ENGLISH_LABEL_MAP: Dict[Any, int] = {\n    0: 0,    # Negative -> 0\n    1: 1,    # Neutral  -> 1\n    2: 2,    # Positive -> 2\n    \"0\": 0,\n    \"1\": 1,"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          76
+        ],
+        "anchors": [
+          {
+            "file": "src/preprocess.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 76
+          }
+        ]
+      }
+    },
+    {
+      "id": "reg-08",
+      "repo": "regional",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does run_evaluation compute and report metrics?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Understand the run_evaluation function's metric computation and reporting logic.",
+          "keywords": [
+            "run_evaluation",
+            "metrics",
+            "compute",
+            "report"
+          ],
+          "files": [
+            "src/evaluate.py",
+            "src/train.py",
+            "README.md"
+          ]
+        },
+        {
+          "requirement": "Identify how metrics are calculated (likely accuracy, F1, etc.) and logged/reported (console, files, Gradio).",
+          "keywords": [
+            "metric",
+            "accuracy",
+            "f1",
+            "logging",
+            "evaluation"
+          ],
+          "files": [
+            "src/evaluate.py",
+            "src/train.py",
+            "src/inspect_data.py"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/evaluate.py",
+          "start": 103,
+          "end": 245,
+          "check": "run_evaluation"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 28,
+        "top_chunks": [
+          {
+            "path": "src/evaluate.py",
+            "first": 103,
+            "last": 147,
+            "text": "def run_evaluation():\n    logger.info(\"Loading tokenizer and best model...\")\n    try:\n        tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)\n        model = XLMRobertaForSequenceClassification.from_pretrained(MODEL_DIR)\n    except Exception as e:"
+          },
+          {
+            "path": "src/train.py",
+            "first": 147,
+            "last": 191,
+            "text": "    def compute_metrics(eval_pred):\n        logits, labels = eval_pred\n        preds = np.argmax(logits, axis=1)\n        \n        # Overall Metrics\n        acc = accuracy_score(labels, preds)"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 105,
+            "last": 149,
+            "text": "class MultilingualSentimentDataset(Dataset):\n    \"\"\"Lazy PyTorch Dataset for Multilingual (English + Marathi) Sentiment Analysis.\n\n    Attributes:\n        df (pd.DataFrame): Validated input dataset.\n        tokenizer (AutoTokenizer): XLM-RoBERTa tokenizer."
+          },
+          {
+            "path": "src/infer.py",
+            "first": 98,
+            "last": 142,
+            "text": "    def predict(self, text: Any) -> Dict[str, Any]:\n        \"\"\"Runs sentiment prediction on a single text input.\n\n        Args:\n            text (Any): Text string to analyze.\n"
+          },
+          {
+            "path": "src/dataset.py",
+            "first": 54,
+            "last": 98,
+            "text": "def validate_dataframe(df: pd.DataFrame, split_name: str) -> None:\n    \"\"\"Performs strict data validation before tokenization.\n\n    Checks:\n    - No missing text values (NaN/Null).\n    - No empty or whitespace-only strings."
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          143
+        ],
+        "anchors": [
+          {
+            "file": "src/evaluate.py",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 143
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-07",
+      "repo": "attendance",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does signupUser create a user and store the profile?",
+      "planner_intent": "repo",
+      "planner_parts": [
+        {
+          "requirement": "Trace signupUser function execution path from invocation to user creation and profile storage.",
+          "keywords": [
+            "signupUser",
+            "create user",
+            "store profile",
+            "authService",
+            "firestoreService"
+          ],
+          "files": [
+            "src/services/authService.js",
+            "src/services/firestoreService.js",
+            "src/firebase.js"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/services/authService.js",
+          "start": 13,
+          "end": 36,
+          "check": "signupUser"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 28,
+        "top_chunks": [
+          {
+            "path": "src/services/authService.js",
+            "first": 13,
+            "last": 57,
+            "text": "export async function signupUser({ email, password, role, name, rollNo, department }) {\n  try {\n    const userCredential = await createUserWithEmailAndPassword(auth, email, password);\n    const user = userCredential.user;\n\n    // Create the user profile in Firestore"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 41,
+            "last": 85,
+            "text": "export async function loginUser(email, password) {\n  try {\n    const userCredential = await signInWithEmailAndPassword(auth, email, password);\n    const user = userCredential.user;\n    \n    // Fetch user profile to get the role"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 64,
+            "last": 90,
+            "text": "export async function logoutUser() {\n  try {\n    await signOut(auth);\n  } catch (error) {\n    console.error(\"Logout error:\", error);\n    throw error;"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 1,
+            "last": 45,
+            "text": "import { \n  createUserWithEmailAndPassword, \n  signInWithEmailAndPassword, \n  signOut,\n  onAuthStateChanged\n} from 'firebase/auth';"
+          },
+          {
+            "path": "src/services/authService.js",
+            "first": 35,
+            "last": 79,
+            "text": "  }\n}\n\n/**\n * Log in an existing user and fetch their profile.\n */"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          1
+        ],
+        "anchors": [
+          {
+            "file": "src/services/authService.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-08",
+      "repo": "attendance",
+      "split": "heldout",
+      "boundary": false,
+      "tags": [],
+      "question": "How does markBulkAttendance write multiple records at once?",
+      "planner_intent": "software",
+      "planner_parts": [
+        {
+          "requirement": "Locate the markBulkAttendance function definition and inspect its implementation for batch writes",
+          "keywords": [
+            "markBulkAttendance",
+            "batch",
+            "write",
+            "multiple records",
+            "firestore",
+            "bulk"
+          ],
+          "files": [
+            "src/services/firestoreService.js",
+            "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "src/pages/student/StudentMarkAttendance.jsx"
+          ]
+        },
+        {
+          "requirement": "Identify call sites where markBulkAttendance is invoked to understand usage context",
+          "keywords": [
+            "markBulkAttendance",
+            "call",
+            "invoke",
+            "attendance",
+            "teacher",
+            "student"
+          ],
+          "files": [
+            "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "src/pages/student/StudentMarkAttendance.jsx",
+            "src/services/firestoreService.js"
+          ]
+        },
+        {
+          "requirement": "Check Firestore configuration and batch write setup",
+          "keywords": [
+            "firestore",
+            "batch",
+            "write",
+            "config",
+            "firebase"
+          ],
+          "files": [
+            "src/firebase.js",
+            "src/services/firestoreService.js",
+            "firebase.json",
+            "firestore.rules"
+          ]
+        },
+        {
+          "requirement": "Review related attendance components and pages for bulk attendance flow",
+          "keywords": [
+            "attendance",
+            "bulk",
+            "mark",
+            "teacher",
+            "student",
+            "class"
+          ],
+          "files": [
+            "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "src/pages/student/StudentMarkAttendance.jsx",
+            "src/pages/teacher/TeacherClasses.jsx",
+            "src/pages/student/StudentAttendance.jsx"
+          ]
+        },
+        {
+          "requirement": "Examine tests or documentation related to bulk attendance if present",
+          "keywords": [
+            "test",
+            "attendance",
+            "bulk",
+            "markBulkAttendance",
+            "spec"
+          ],
+          "files": [
+            "src/services/firestoreService.js",
+            "README.md"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "file": "src/services/firestoreService.js",
+          "start": 88,
+          "end": 110,
+          "check": "markBulkAttendance"
+        }
+      ],
+      "path_a": {
+        "recall@5": 1.0,
+        "all_covered@5": true,
+        "recall@10": 1.0,
+        "all_covered@10": true,
+        "file_recall@10": 1.0,
+        "range_len@10": [
+          45
+        ],
+        "passages_total": 35,
+        "top_chunks": [
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 88,
+            "last": 132,
+            "text": "export async function markBulkAttendance(classId, dateStr, recordsObj) {\n  try {\n    const batch = writeBatch(db);\n    for (const [studentId, status] of Object.entries(recordsObj)) {\n      // For a proper bulk, we'd need to check if exists, but we can also use composite ID\n      // To simplify and avoid reading all, we set a doc ID based on class_date_student"
+          },
+          {
+            "path": "src/pages/student/StudentMarkAttendance.jsx",
+            "first": 4,
+            "last": 48,
+            "text": "export default function StudentMarkAttendance() {\n  const { state, dispatch } = useApp();\n  const student = state.students.find(s => s.id === state.activeStudentId);\n  const myClasses = state.classes.filter(cls => (cls.studentIds || []).includes(state.activeStudentId));\n\n  const today = new Date().toISOString().split('T')[0];"
+          },
+          {
+            "path": "src/pages/teacher/TeacherMarkAttendance.jsx",
+            "first": 29,
+            "last": 73,
+            "text": "export default function TeacherMarkAttendance() {\n  const { state } = useApp();\n  const [selectedClass, setSelectedClass] = useState(state.classes[0]?.id || '');\n  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);\n  const [draft, setDraft] = useState({});\n  const [saved, setSaved] = useState(false);"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 58,
+            "last": 102,
+            "text": "export async function markAttendance(studentId, classId, dateStr, status = 'present') {\n  try {\n    const docId = `${classId}_${dateStr}_${studentId}`;\n    const docRef = doc(db, 'attendance', docId);\n    await setDoc(docRef, {\n      studentId,"
+          },
+          {
+            "path": "src/services/firestoreService.js",
+            "first": 76,
+            "last": 120,
+            "text": "export function subscribeToAttendance(callback) {\n  const q = query(collection(db, 'attendance'));\n  return onSnapshot(q, (snapshot) => {\n    const attendance = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));\n    callback(attendance);\n  }, (error) => {"
+          }
+        ]
+      },
+      "path_b": {
+        "recall": 1.0,
+        "all_covered": true,
+        "range_len@10": [
+          23
+        ],
+        "anchors": [
+          {
+            "file": "src/services/firestoreService.js",
+            "hit": true,
+            "via": [
+              "inspect",
+              "refs",
+              "search"
+            ],
+            "range_len": 23
+          }
+        ]
+      }
+    }
+  ]
+}
