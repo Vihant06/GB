@@ -84,7 +84,12 @@ def test_fts5_indexing_and_query():
         assert results[0][1] == "Section One"
 
 
-def test_atomic_rate_limits():
+def test_atomic_rate_limits(monkeypatch):
+    from app.database import RATE_CFG
+
+    monkeypatch.setenv("REPOMIND_LOCAL_UNLIMITED_QUERIES", "0")
+    monkeypatch.setattr(RATE_CFG, "max_queries_per_minute", 6)
+    monkeypatch.setattr(RATE_CFG, "max_queries_per_day", 40)
     with tempfile.TemporaryDirectory() as tmpdir:
         db_path = str(Path(tmpdir) / "test.db")
         actor = "test_user_1"

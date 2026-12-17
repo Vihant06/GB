@@ -280,6 +280,8 @@ def test_scope_bank(ask, repo):
     jobs += [(prompt, "unrelated", None) for prompt in HELD_OUT_OFF_TOPIC]
     jobs += [(prompt, "repo", None) for prompt in HELD_OUT_NATURAL]
     jobs += [(prompt, "general", pattern) for prompt, pattern in HELD_OUT_GENERAL]
+    # Provider quota returns HTTP 429 under concurrent requests. Keep generation
+    # serial so the scope bank measures routing instead of provider throttling.
     with ThreadPoolExecutor(max_workers=1) as pool:
         failures = [failure for failure in pool.map(check, jobs) if failure]
     assert not failures, "\n".join(failures)

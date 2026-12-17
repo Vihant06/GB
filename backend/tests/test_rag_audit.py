@@ -117,3 +117,28 @@ def test_compact_trace_uses_the_same_evidence_validation():
     draft.statements[0].references[0].last = 9
     with pytest.raises(ValueError, match="outside retrieved source"):
         qa._validate(draft, passages, software=False)
+
+
+def test_trace_call_map_keeps_branches_when_definition_chunk_was_dropped():
+    path = "rules.py"
+    lines = [
+        "class Rules:",
+        "    def select(self, values, special):",
+        "        if special:",
+        "            return special_case(values)",
+        "        return ordinary_case(values)",
+        "    def sibling(self, values):",
+        "        return sibling_case(values)",
+    ]
+    passages = {1: qa.Passage(path, 3, lines[2:5], "Rules.select")}
+    calls = qa._trace_calls(passages, {path: lines})
+    assert calls == [
+        "Rules.select calls special_case | ID 1 line 4 | if special",
+        "Rules.select calls ordinary_case | ID 1 line 5",
+    ]
+    trace = qa.TraceDraft.model_validate({"claims": [{
+        "claim": "Rules.select calls sibling_case.",
+        "sources": [{"id": 1, "start": 4, "end": 5, "why": "Branch"}],
+    }]})
+    with pytest.raises(ValueError, match="does not directly call"):
+        qa._validate_trace_edges(trace.to_draft(), calls)
