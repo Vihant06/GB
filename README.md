@@ -1,5 +1,7 @@
 # RepoMind 🧠
 
+**Project status:** Maintenance. See the [final live results and known limitations](MAINTENANCE.md).
+
 **Multi-Agent Codebase Intelligence & Agentic RAG Platform**
 
 RepoMind analyzes GitHub repositories using specialized LangGraph agents for repository intelligence, debugging, change impact analysis, and test coverage synthesis. Backed by AST parsing, SQLite FTS5 documentation caching, and external live documentation retrieval via Exa, Firecrawl v2, and Context7 v3.
