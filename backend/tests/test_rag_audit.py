@@ -142,3 +142,111 @@ def test_trace_call_map_keeps_branches_when_definition_chunk_was_dropped():
     }]})
     with pytest.raises(ValueError, match="does not directly call"):
         qa._validate_trace_edges(trace.to_draft(), calls)
+
+
+def test_broad_web_overview_uses_source_before_planning():
+    files = {
+        "src/app.jsx": [
+            '<Route path="/admin" element={',
+            '<ProtectedRoute requiredRole="admin">',
+            '<AdminDashboard />',
+            '</ProtectedRoute>} />',
+            '<Route path="/member" element={',
+            '<ProtectedRoute requiredRole="member">',
+            '<MemberHome />',
+            '</ProtectedRoute>} />',
+        ],
+        "src/firebase.js": [
+            'import { initializeApp } from "firebase/app";',
+            "const app = initializeApp(config);",
+            "const auth = getAuth(app);",
+            "const db = getFirestore(app);",
+        ],
+        "src/session.js": [
+            "async function login(email, password) {",
+            "  return await signInWithEmailAndPassword(auth, email, password);",
+            "}",
+            "async function save() {",
+            '  await setDoc(doc(db, "members", id), payload);',
+            "}",
+        ],
+        "src/admin.js": [
+            "async function save() {",
+            '  await setDoc(doc(db, "members", id), payload);',
+            "}",
+        ],
+    }
+    with patch.object(qa, "_read_checkout", return_value=(list(files), files)), patch.object(
+        qa, "_ask_budgeted", side_effect=AssertionError("Overview should not invoke the model")
+    ) as ask:
+        result = qa.answer_from_checkout(SNAPSHOT, "explain it through repo", "", None, None)
+    ask.assert_not_called()
+    report = result["final_report"].split("### Sources")[0]
+    assert "admin dashboard" in report and "member home" in report
+    assert report.count("writes documents in the members collection") == 1
+    assert "source-verified architecture" in " ".join(result["trace_logs"])
+
+
+def test_web_capabilities_and_geofence_keep_the_action_and_write():
+    files = {
+        "src/App.jsx": [
+            '<Route path="/teacher" element={',
+            '<ProtectedRoute requiredRole="teacher">',
+            '<TeacherClasses />',
+            '</ProtectedRoute>} />',
+            '<Route path="/student" element={',
+            '<ProtectedRoute requiredRole="student">',
+            '<StudentHome />',
+            '</ProtectedRoute>} />',
+        ],
+        "src/Teacher.jsx": [
+            "async function create() {",
+            "  await createClass({",
+            "    name: draft.name,",
+            "  });",
+            "}",
+            "function markAll(status) {",
+            "  studentIds.forEach(id => { roster[id] = status; });",
+            "}",
+            "async function save() {",
+            "  await markBulkAttendance(selectedClass, date, roster);",
+            "}",
+            "const chartData = students.map(s => ({ pct: s.percentage }));",
+            "navigator.geolocation.getCurrentPosition(pos => {",
+            "  const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };",
+            "  startGeoSession(id, point.lat, point.lng, radius);",
+            "});",
+        ],
+        "src/Student.jsx": [
+            "import { saveAttendance } from './storage';",
+            "navigator.geolocation.getCurrentPosition(pos => {",
+            "  const dist = haversineDistance(pos.coords.latitude, pos.coords.longitude);",
+            "  const inRange = dist <= session.radiusMetres;",
+            "});",
+            "async function markPresent(id) {",
+            "  await saveAttendance(studentId, id, today, 'present');",
+            "}",
+            "{active && !alreadyMarked && geo.status === 'inRange' && (",
+            "  <button onClick={() => markPresent(cls.id)}>Check in</button>",
+            ")}",
+        ],
+        "src/storage.js": [
+            "export async function saveAttendance(studentId, classId, date, status) {",
+            "  const ref = doc(db, 'attendance', id);",
+            "  await setDoc(ref, {",
+            "    status,",
+            "  });",
+            "}",
+        ],
+    }
+    with patch.object(qa, "_read_checkout", return_value=(list(files), files)), patch.object(
+        qa, "_ask_budgeted", side_effect=AssertionError("Source-backed answer should bypass the model")
+    ) as ask:
+        features = qa.answer_from_checkout(SNAPSHOT, "what features does it have?", "", None, None)
+        geofence = qa.answer_from_checkout(SNAPSHOT, "what is the geofence", "", None, None)
+    ask.assert_not_called()
+    assert all(x in features["final_report"] for x in ("create classes", "save attendance in bulk", "attendance percentage"))
+    report = geofence["final_report"]
+    assert all(x in report for x in ("active", "in range", "calls saveAttendance", "Firestore attendance document"))
+    assert "src/Student.jsx#L9-L10" in report
+    assert "src/storage.js#L1-L4" in report

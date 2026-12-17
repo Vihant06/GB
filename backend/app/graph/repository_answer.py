@@ -1260,6 +1260,45 @@ def _workflow_draft(facts, files):
     return draft, passages
 
 
+def _web_architecture_draft(files):
+    """Describe the relationships among role routes, sign-in, storage and location checks."""
+    from app.graph.web_facts import web_facts
+
+    facts = web_facts(files, "backend through repo", overview=True)
+    groups = [
+        ("**Application and roles.** ", [f for f in facts if f["goal"].startswith("Routes for ")]),
+        ("**Authentication and storage.** ", [f for f in facts if f["goal"] in {
+            "Firebase initialization", "Account sign-in",
+        }]),
+        ("**Location workflow.** ", [f for f in facts if f["goal"] in {"Location origin", "Location boundary"}]),
+        ("**Data writes.** ", [f for f in facts if f["goal"].startswith("Database writes to ")][:2]),
+    ]
+    if not 2 <= len(groups[0][1]) <= 3 or len(groups[1][1]) != 2:
+        return None
+    draft = _workflow_draft([f for _, group in groups for f in group], files)
+    if draft is None:
+        return None
+    raw, passages = draft
+    statements = []
+    offset = 0
+    for label, group in groups:
+        if not group:
+            continue
+        items = raw.statements[offset:offset + len(group)]
+        offset += len(group)
+        statements.append(Statement(
+            text=label + " ".join(item.text for item in items),
+            kind="bullet" if statements else "prose",
+            references=[ref for item in items for ref in item.references],
+        ))
+    result = Draft(statements=statements)
+    try:
+        _validate(result, passages, software=False)
+    except ValueError:
+        return None
+    return result, passages
+
+
 def _repair_evidence(draft, passages, known):
     """Bind claims to retrieved spans only. Never fabricate a path or line."""
     adjusted = []
@@ -1438,6 +1477,37 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                         "trace_logs": [f"[Repository Answer] Verified {len(goals)} workflow stages against pinned source."]}
     readme_files = {path: lines for path, lines in files.items() if Path(path).name.lower().startswith("readme.")}
     readmes = "\n".join("\n".join(lines[:35]) for lines in readme_files.values())
+    overview_request = re.fullmatch(
+        r"(?:tell me about (?:this|the (?:repo|project))|"
+        r"explain (?:it|this|the (?:app|repo|project))(?: (?:through|using|from) (?:the )?(?:repo|repository|code))?|"
+        r"(?:give me )?(?:an )?overview of (?:this|the) (?:app|repo|project))[.?!]*",
+        question.strip(), re.I,
+    )
+    if overview_request and not disclose_declined:
+        architecture = _web_architecture_draft(files)
+        if architecture:
+            return {**_render(snapshot, *architecture),
+                    "trace_logs": ["[Repository Answer] Composed a source-verified architecture overview."]}
+
+    if not disclose_declined and not qualified_trace:
+        from app.graph.web_facts import geofence_facts, web_feature_facts
+
+        if re.fullmatch(
+            r"(?:what(?: are)?|list|show(?: me)?|tell me about)(?: the| its| this| main| key| app'?s?)*"
+            r" features?(?: (?:does|do|it|have|has|of|this|the|app|repo|project))*[.?!]*", question.strip(), re.I,
+        ):
+            features = _workflow_draft(web_feature_facts(files), files)
+            if features:
+                return {**_render(snapshot, *features),
+                        "trace_logs": ["[Repository Answer] Verified web application capabilities."]}
+        if re.fullmatch(r"(?:(?:what (?:is|does)|explain|define) (?:a |the )?)?geo[- ]?fenc(?:e|ing)(?: do| work)?[.?!]*",
+                        question.strip(), re.I):
+            geofence = _workflow_draft(geofence_facts(files), files)
+            if geofence:
+                return {**_render(snapshot, *geofence),
+                        "trace_logs": ["[Repository Answer] Verified geofence check and attendance submission."]}
+
+
     # Prefer the current question in retrieval. Use previous turns to resolve
     # references and task continuity, never as source evidence.
     data = f"Repository {snapshot.name} at {snapshot.revision}\nCurrent question: {question}\nRecent turns: {context}"
@@ -1826,9 +1896,14 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         if web_result and any(stmt.kind == "gap" for stmt in draft.statements) and overview_requested:
             return _render(snapshot, *web_result)
         if web_result and len(web_ids) == len(web) and all(k in passages for k in web_ids):
+            existing_claims = {re.sub(r"[^a-z0-9]+", " ", item.text.lower()).strip() for item in draft.statements}
             # Complete missing evidence coverage without duplicating verified claims.
             additions = []
             for statement, key in zip(web_result[0].statements, web_ids):
+                claim_key = re.sub(r"[^a-z0-9]+", " ", statement.text.lower()).strip()
+                if claim_key in existing_claims:
+                    continue
+                existing_claims.add(claim_key)
                 ref = statement.references[0]
                 if any(r.path == ref.path and r.first <= ref.first and r.last >= ref.last
                        for item in draft.statements for r in item.references):
