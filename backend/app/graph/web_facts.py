@@ -1,9 +1,41 @@
 """Extract small, source-bound facts from web framework calls and route declarations."""
 import re
 import posixpath
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from app.tools.code_index import path_class
+
+
+def _firestore_condition(access, condition):
+    """Describe a checked-in rule and distinguish it from deployed policy."""
+    access = " and ".join(part.strip() for part in access.split(","))
+    match = re.fullmatch(r"request\.time\s*<\s*timestamp\.date\(\s*(\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\s*\)", condition)
+    if match:
+        try:
+            cutoff = date(*(int(value) for value in match.groups()))
+        except ValueError:
+            cutoff = None
+        if cutoff:
+            timing = "That cutoff has passed." if cutoff <= datetime.now(timezone.utc).date() else ""
+            return f"The checked-in rule allows {access} only before {cutoff.isoformat()} UTC. {timing} Check the deployed rules separately."
+    return f"The checked-in Firestore rules conditionally allow {access} when {condition}. Check the deployed rules separately."
+
+
+def _runtime_write(path, lines, index):
+    """Bind a collection reference to the operation that writes it."""
+    if path_class(path) != "prod" or re.match(r"seed|fixture", Path(path).stem, re.I):
+        return None
+    line = lines[index]
+    direct = re.search(r"\b(?:addDoc|setDoc|updateDoc)\(\s*(?:collection|doc)\(\w+,\s*['\x22]([\w-]+)", line)
+    if direct:
+        return direct[1], index
+    binding = re.search(r"\b(?:const|let)\s+(\w+)\s*=\s*(?:collection|doc)\(\w+,\s*['\x22]([\w-]+)", line)
+    if binding:
+        for end in range(index+1, min(index+4, len(lines))):
+            if re.search(r"\b(?:addDoc|setDoc|updateDoc)\(\s*" + re.escape(binding[1]) + r"\s*,", lines[end]):
+                return binding[2], end
+    return None
 
 
 def web_facts(files, question, overview=False):
@@ -57,11 +89,12 @@ def web_facts(files, question, overview=False):
                 rule = re.search(r"allow (.+?): if (.+?);",line)
                 if path.endswith(".rules") and rule and "service cloud.firestore" in text:
                     record("Firestore security rules",max(0,n-12),n,
-                           f"The checked-in Firestore rules conditionally allow {rule[1]} when {rule[2]}. Check the deployed rules separately.")
-                collection = re.search(r"\b(?:collection|doc)\(\w+,\s*['\x22]([\w-]+)",line)
-                if collection and path_class(path) == "prod" and re.search(r"\b(?:addDoc|setDoc|updateDoc)\("," ".join(lines[n:n+3])):
-                    record("Database writes to "+collection[1],max(0,n-2),min(n+4,len(lines)-1),
-                           f"The Firestore service writes documents in the {collection[1]} collection.")
+                           _firestore_condition(rule[1], rule[2]))
+                write = _runtime_write(path, lines, n)
+                if write:
+                    collection, end = write
+                    record("Database writes to "+collection, n, end,
+                           f"The runtime code writes documents to the {collection} collection in Firestore.")
         if (location or overview) and "getCurrentPosition(" in text:
             for n,line in enumerate(lines):
                 if "getCurrentPosition(" not in line:

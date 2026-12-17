@@ -1508,6 +1508,23 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                         "trace_logs": ["[Repository Answer] Verified geofence check and attendance submission."]}
 
 
+    if not disclose_declined and re.fullmatch(
+        r"(?:(?:explain|describe|tell me about) (?:the |this |its )?backend(?: of (?:it|this|the (?:app|repo|project)))?|"
+        r"how does (?:the |this |its )?backend work|what (?:is|powers) (?:the |this |its )?backend)[.?!]*",
+        question.strip(), re.I,
+    ):
+        from app.graph.web_facts import web_facts
+
+        facts = web_facts(files, "backend")
+        by_goal = {fact["goal"]: fact for fact in facts}
+        if {"Firebase initialization", "Account sign-in"} <= by_goal.keys() and any(
+            goal.startswith("Database writes to ") for goal in by_goal
+        ):
+            backend_draft = _workflow_draft(facts, files)
+            if backend_draft:
+                return {**_render(snapshot, *backend_draft),
+                        "trace_logs": ["[Repository Answer] Verified backend initialization, authentication and runtime writes."]}
+
     # Prefer the current question in retrieval. Use previous turns to resolve
     # references and task continuity, never as source evidence.
     data = f"Repository {snapshot.name} at {snapshot.revision}\nCurrent question: {question}\nRecent turns: {context}"
