@@ -86,6 +86,31 @@ class Draft(BaseModel):
     statements: list[Statement] = Field(min_length=1, max_length=12)
 
 
+class TraceEvidence(BaseModel):
+    id: int
+    start: int
+    end: int
+    why: str
+
+
+class TraceClaim(BaseModel):
+    claim: str
+    sources: list[TraceEvidence] = Field(min_length=1, max_length=3)
+
+
+class TraceDraft(BaseModel):
+    claims: list[TraceClaim] = Field(min_length=1, max_length=12)
+
+    def to_draft(self) -> Draft:
+        return Draft(statements=[
+            Statement(text=item.claim, kind="bullet" if index else "prose", references=[
+                EvidenceRef(passage=ref.id, first=ref.start, last=ref.end, purpose=ref.why)
+                for ref in item.sources
+            ])
+            for index, item in enumerate(self.claims)
+        ])
+
+
 class ClaimCheck(BaseModel):
     statement: int
     supported: bool
@@ -1674,8 +1699,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             "the callee's relevant body. Do not borrow a helper from a sibling branch or the comparison path. "
             "Keep inferred results separate from tests, and identify who supplies any explicit option. "
             "Group repeated input cases by option. Use up to 10 short statements so the result and each hop fit. "
-            "Give each reference a passage ID, "
-            "absolute first/last lines and a specific short purpose. Leave path empty, the renderer looks it up by ID. "
+            "Use the passage number as id, absolute start and end line numbers, and why for a short source purpose. "
             "Use 1-2 references per claim. Include the specific test that exercises the requested option when available. "
             "Use narrow ranges up to 45 lines. Cite the actual function body or call whenever naming a function. "
             "No code blocks, raw citations, headings, generic summaries or invented code. State missing evidence honestly."
@@ -1697,6 +1721,11 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                 draft = Draft(statements=[*draft.statements[:12-len(additions)], *additions])
         return _render(snapshot, draft, passages)
 
+    def write_draft(model, cap):
+        schema = TraceDraft if qualified_trace else Draft
+        result = _ask_budgeted(model, schema, instructions + feedback, packet, deadline, cap_s=cap)
+        return result.to_draft() if isinstance(result, TraceDraft) else result
+
     feedback = ""
     partial = None
     best_validated: Draft | None = None
@@ -1705,10 +1734,10 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             break
         try:
             try:
-                draft = _ask_budgeted(writer, Draft, instructions + feedback, packet, deadline, cap_s=per_call_cap)
+                draft = write_draft(writer, per_call_cap)
             except TimeoutError:
                 if planner is not None and planner is not writer and _remaining(deadline) >= 6.0:
-                    draft = _ask_budgeted(planner, Draft, instructions + feedback, packet, deadline, cap_s=min(25.0, _remaining(deadline)))
+                    draft = write_draft(planner, min(25.0, _remaining(deadline)))
                 else:
                     raise
             draft = _repair_evidence(_clamp_broad_refs(draft, passages), passages, known_symbols)

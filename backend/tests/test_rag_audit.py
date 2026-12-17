@@ -103,3 +103,17 @@ def test_trace_call_map_keeps_comparison_owners_distinct():
         "Rules.filter calls range_filter | ID 1 line 4",
         "Rules.contains calls compare | ID 2 line 6",
     ]
+
+
+def test_compact_trace_uses_the_same_evidence_validation():
+    trace = qa.TraceDraft.model_validate({"claims": [
+        {"claim": "The helper returns True.", "sources": [
+            {"id": 1, "start": 7, "end": 8, "why": "Return value"}
+        ]}
+    ]})
+    draft = trace.to_draft()
+    passages = {1: qa.Passage("src/a.py", 7, ["def helper():", "    return True"], "helper")}
+    qa._validate(draft, passages, software=False)
+    draft.statements[0].references[0].last = 9
+    with pytest.raises(ValueError, match="outside retrieved source"):
+        qa._validate(draft, passages, software=False)
