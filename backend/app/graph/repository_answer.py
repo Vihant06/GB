@@ -839,11 +839,27 @@ def _ask_budgeted(model, schema, instructions: str, data: str, deadline: float, 
     if remaining <= 0.15:
         raise TimeoutError("Answer latency budget exceeded")
     timeout_s = min(remaining, cap_s) if cap_s is not None else remaining
-    started = time.monotonic()
-    try:
-        return _call_with_timeout(lambda: _ask(model, schema, instructions, data), timeout_s)
-    finally:
-        logger.info("stage=%s elapsed=%.3fs remaining=%.3fs", schema.__name__, time.monotonic()-started, _remaining(deadline))
+    last_exc = None
+    for attempt in range(4):
+        remaining = _remaining(deadline)
+        if remaining <= 0.15:
+            break
+        timeout_s = min(remaining, cap_s) if cap_s is not None else remaining
+        try:
+            return _call_with_timeout(lambda: _ask(model, schema, instructions, data), timeout_s)
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            transient = ("429" in msg) or ("too many requests" in msg) or isinstance(exc, TimeoutError)
+            if attempt == 3 or not transient:
+                break
+            backoff = min(1.5 * (attempt + 1), max(0.0, _remaining(deadline) - 0.5))
+            if backoff <= 0:
+                break
+            logger.info("stage=%s retry attempt=%d", schema.__name__, attempt)
+            time.sleep(backoff)
+    raise last_exc or TimeoutError("Answer latency budget exceeded")
+    raise TimeoutError("Answer latency budget exceeded")
 
 
 def _defined_symbols(files: dict[str, list[str]]) -> set[str]:
@@ -1310,12 +1326,20 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
         question = question[len("[DISCLOSE_DECLINED]"):].strip()
     paths, files = _read_checkout(snapshot)
     logger.info("stage=checkout_index elapsed=%.3fs", time.monotonic()-start_ts)
-    if re.search(r"\b(?:write|compose|make|give|tell|sing|create)\b.{0,40}\b(?:limerick|poem|sonnet|haiku|song|ballad)\b", question, re.I) and not re.search(r"\b(?:function|code|parser|algorithm|program|script)\b", question, re.I):
-        logger.info("Off-topic refusal for %s at %s: creative writing request", snapshot.name, snapshot.revision)
+    non_software_topics = {
+        "creative writing": r"\b(?:write|compose|make|give|tell|sing|create)\b.{0,40}\b(?:limerick|poem|sonnet|haiku|song|ballad)\b",
+        "election news": r"\b(?:latest|recent|today.s)\s+(?:\w+\s+){0,2}election results\b",
+        "travel planning": r"\b(?:plan|suggest|recommend)\b.{0,35}\b(?:weekend|vacation|holiday|trip)\s+(?:in|to)\b",
+        "meal planning": r"\b(?:roast|cook|bake|serve)\b.{0,45}\bfor\s+(?:dinner|lunch|breakfast)\b",
+    }
+    repo_reference = re.search(r"\b(?:function|code|parser|algorithm|program|script|software|repo(?:sitory)?|app|feature|dataset|API)\b", question, re.I)
+    topic = next((label for label, pattern in non_software_topics.items() if re.search(pattern, question, re.I)), None)
+    if topic and not repo_reference:
+        logger.info("Off-topic refusal for %s at %s: %s", snapshot.name, snapshot.revision, topic)
         names = [path for path in files if path_class(path) == "prod"] or list(files)
         target = re.sub(r"[^a-zA-Z0-9_./-]", "", names[0])[:85] if names else snapshot.name
         return {"final_report": f"Let’s stick to software. What does {target} do? How does {snapshot.name} start up?",
-                "trace_logs": ["[Input Guardrail] Blocked off-topic request: creative writing"]}
+                "trace_logs": [f"[Input Guardrail] Blocked off-topic request: {topic}"]}
     if workflow_facts and not disclose_declined and not re.search(r"\b(?:code|quote|snippet|compare|why)\b", question, re.I):
         from app.graph.workflows import parts as goals_for, workflow_query
         goals = goals_for(workflow_query(question, context))
@@ -1410,7 +1434,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             logger.info("Could not confirm unrelated current-events scope for %s", snapshot.name)
     # Prior off-topic messages must not veto a new repository question.
     explicit_repo = re.search(r"\b(?:features?|codebase|repo(?:sitory)?|architecture|backend|frontend|entry\s*point|implementation|dependencies|login|auth|database)\b", question, re.I)
-    if candidate and not explicit_repo and len(question.split()) >= 4 and not domain & file_terms:
+    if candidate and not explicit_repo and len(question.split()) >= 4 and not domain & file_terms and not generic_definition:
         suggestions = [" ".join(item.split()) for item in questions if item.strip().endswith("?")][:3]
         if len(suggestions) < 2 or len(" ".join(suggestions).split()) > 50:
             suggestions = [f"What does {snapshot.name} do?", f"How do I get started with {snapshot.name}?"]
@@ -1421,7 +1445,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             return {"final_report": redact_secrets(report)[0], "trace_logs": [f"[Input Guardrail] Blocked off-topic request: {reason}"]}
 
     has_repo_deictic = bool(re.search(r"\b(?:it|this|that|here|our|linked|repo|repository|project|codebase)\b", question, re.I))
-    definite_repo_noun = bool(re.match(r"^\s*what\s+(?:is|are)\s+the\s+(?!concept\b)", question, re.I)) and bool(_words(question) & file_terms)
+    definite_repo_noun = bool(re.match(r"^\s*(?:(?:what\s+(?:is|are))|explain|describe)\s+the\s+(?!concept\b)", question, re.I)) and bool(_words(question) & file_terms)
     named_file = any((p in question or Path(p).name in question) for p in paths if len(Path(p).name) >= 4)
     defined_symbols = _defined_symbols(files)
     raw_q_tokens = {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", question)}
@@ -1457,7 +1481,7 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                     "Avoid code fences, invented repository details, and links.",
                     f"Current question: {question}",
                     standalone_deadline,
-                    cap_s=min(8.0, standalone_budget_s),
+                    cap_s=min(12.0, standalone_budget_s),
                 ).explanation.strip()
                 raw = re.sub(r"```[\s\S]*?```|~~~[\s\S]*?~~~", "", raw).strip()
                 if raw:
@@ -1702,6 +1726,8 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
             "Use the passage number as id, absolute start and end line numbers, and why for a short source purpose. "
             "Use 1-2 references per claim. Include the specific test that exercises the requested option when available. "
             "Use narrow ranges up to 45 lines. Cite the actual function body or call whenever naming a function. "
+            "For a named entry point, identify the function it actually calls and cite that body, not a similarly "
+            "named helper from a sibling or comparison path. "
             "No code blocks, raw citations, headings, generic summaries or invented code. State missing evidence honestly."
         )
     def finish(draft):
