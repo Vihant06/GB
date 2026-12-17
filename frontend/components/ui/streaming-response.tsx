@@ -167,7 +167,7 @@ function parseInline(src: string, final: boolean): Inline[] {
                 i = end < 0 ? src.length : end + 2
                 continue
             }
-        } else if ((c === '*' || (c === '_' && !/\w/.test(src[i - 1] ?? ''))) && next && !/\s/.test(next)) {
+        } else if (c === '*' && next && !/\s/.test(next)) {
             const end = close(c, i + 1)
             if (end !== -2) {
                 flush()

@@ -79,3 +79,11 @@ test('special tokenizer tokens <s>, </s>, and <unk> are preserved literally with
   assert.match(html, /&lt;\/s&gt;/);
   assert.match(html, /&lt;unk&gt;/);
 });
+
+test('leading and internal underscores remain literal during and after streaming', () => {
+  const sample = 'Calls _evaluate_markers, __init__, and consume_value.';
+  for (const final of [false, true]) {
+    assert.deepEqual(parseInline(sample, final), [{ type: 'text', text: sample }]);
+    assert.equal(parseInline('*emphasis*', final)[0].type, 'em');
+  }
+});
