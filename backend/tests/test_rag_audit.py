@@ -166,6 +166,23 @@ def test_trace_action_uses_the_constructor_that_owns_the_cited_call():
     assert draft.statements[0].references[0].passage == 1
 
 
+def test_trace_qualifies_connection_reuse_at_the_cited_pool_boundary():
+    passages = {
+        1: qa.Passage("transport.py", 10, ["pool = manager.connection_from_host(host)"], "Transport.send"),
+        2: qa.Passage("transport.py", 12, ["return pool.send(packet)"], "Transport.send"),
+    }
+    draft = qa.Draft(statements=[
+        qa.Statement(kind="prose", text="Transport.send selects a pool for the destination.",
+                     references=[qa.EvidenceRef(passage=1, first=10, last=10, purpose="Pool lookup")]),
+        qa.Statement(kind="bullet", text="The transport always reuses the same connection.",
+                     references=[qa.EvidenceRef(passage=2, first=12, last=12, purpose="Send through pool")]),
+    ])
+    qa._qualify_pool_reuse(draft, passages, "Does the transport reuse connections across calls?")
+    assert "when a compatible one is available" in draft.statements[0].text
+    assert draft.statements[1].text == "The transport can reuse the same connection."
+    assert draft.statements[0].references[0].first == 10
+
+
 def test_trace_call_map_keeps_branches_when_definition_chunk_was_dropped():
     path = "rules.py"
     lines = [
