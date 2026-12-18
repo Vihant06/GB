@@ -119,6 +119,34 @@ def test_compact_trace_uses_the_same_evidence_validation():
         qa._validate(draft, passages, software=False)
 
 
+def test_end_to_end_trace_retrieves_destination_and_flags_entry_only_draft():
+    path = "client.py"
+    adapter_path = "transport.py"
+    files = {
+        path: ["class Client:", "    def fetch(self):", "        return self.dispatch()",
+               "    def dispatch(self):", "        return self.transport.transmit(self.state)"],
+        adapter_path: ["class HTTPTransport:", "    def transmit(self, state):",
+                       '        """Send using the shared transport."""',
+                       "        return self.pool.exchange(state)"],
+    }
+    question = "How does state carry forward? Trace from Client.fetch to the HTTP transport."
+    retrieved = qa._retrieve(files, [], question, False)
+    passages = qa._flow_trace_passages(files, question, retrieved)
+
+    def claim(symbol, line, text):
+        key = next(key for key, p in passages.items() if p.symbol == symbol and p.first <= line <= p.last)
+        return qa.Statement(kind="prose", text=text, references=[
+            qa.EvidenceRef(passage=key, first=line, last=line, purpose="Executable call")])
+
+    first = claim("Client.fetch", 3, "Client.fetch delegates to dispatch.")
+    assert not qa._flow_trace_complete(qa.Draft(statements=[first]), passages, question)
+    complete = qa.Draft(statements=[first,
+        claim("Client.dispatch", 5, "Client.dispatch passes state to the transport."),
+        claim("HTTPTransport.transmit", 4, "The transport sends state through its pool."),
+    ])
+    assert qa._flow_trace_complete(complete, passages, question)
+
+
 def test_trace_call_map_keeps_branches_when_definition_chunk_was_dropped():
     path = "rules.py"
     lines = [
