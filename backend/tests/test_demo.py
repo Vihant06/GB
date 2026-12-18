@@ -87,20 +87,9 @@ def test_trial_import_quota_is_independent(tmp_path):
 
 
 def test_trial_links_only_public_github_without_credentials(monkeypatch):
-    from contextlib import nullcontext
+    from pathlib import Path
     from types import SimpleNamespace
 
-    def get(url, **kwargs):
-        assert session.trust_env is False
-        assert kwargs["allow_redirects"] is False
-        assert url.startswith("https://api.github.com/repos/example-org/")
-        name = url.rsplit("/", 1)[-1]
-        return SimpleNamespace(status_code=200, raise_for_status=lambda: None,
-                               json=lambda: {"private": name == "private", "full_name": f"example-org/{name}",
-                                             "size": 20_001 if name == "oversize" else 4})
-
-    session = SimpleNamespace(get=get)
-    monkeypatch.setattr(demo.requests, "Session", lambda: nullcontext(session))
     monkeypatch.setattr(demo, "_snapshots", {})
     monkeypatch.setattr(demo, "_trials", {})
     monkeypatch.setenv("REPOMIND_DEMO_LIVE_ENABLED", "1")
@@ -110,16 +99,23 @@ def test_trial_links_only_public_github_without_credentials(monkeypatch):
     def git(args, **kwargs):
         assert "credential.helper=" in args
         assert "http.followRedirects=false" in args
-        assert kwargs["env"]["GIT_TERMINAL_PROMPT"] == "0"
+        env = kwargs["env"]
+        assert env["GIT_TERMINAL_PROMPT"] == "0"
+        assert Path(env["HOME"]) == kwargs["cwd"]
         if "fetch" in args:
-            assert "https://github.com/example-org/public.git" in args
+            url = args[-2]
+            assert url.startswith("https://github.com/example-org/")
+            if url.endswith("/private.git"):
+                return SimpleNamespace(returncode=128, stderr=b"fatal: could not read Username")
+            if url.endswith("/oversize.git"):
+                return SimpleNamespace(returncode=128, stderr=b"error: index-pack died of signal 25")
         if "rev-parse" in args:
-            return revision
+            return SimpleNamespace(returncode=0, stdout=revision)
         if "ls-tree" in args:
-            return b"100644 blob " + revision + b" 4\tREADME.md\0"
-        return b""
+            return SimpleNamespace(returncode=0, stdout=b"100644 blob " + revision + b" 4\tREADME.md\0")
+        return SimpleNamespace(returncode=0, stdout=b"")
 
-    monkeypatch.setattr(demo.subprocess, "check_output", git)
+    monkeypatch.setattr(demo.subprocess, "run", git)
     client = TestClient(app)
     visitor = uuid4()
     request = {"visitor_id": str(visitor)}

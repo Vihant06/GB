@@ -11,6 +11,7 @@ import re
 import secrets
 import sqlite3
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 from typing import Literal
@@ -18,7 +19,6 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-import requests
 
 from app.config import RepositorySnapshot
 from app.database import _utc_day_str, connect_sqlite, init_db
@@ -29,7 +29,7 @@ _ip_key = (os.getenv("REPOMIND_DEMO_IP_SECRET") or secrets.token_hex(32)).encode
 logger = logging.getLogger(__name__)
 _TRIAL_SECONDS = 1800
 _MAX_CACHE = 8
-_MAX_GITHUB_KIB = 20_000
+_MAX_PACK_BYTES = 32 * 1024 * 1024
 _MAX_TREE_BYTES = 32 * 1024 * 1024
 _MAX_FILES = 5000
 
@@ -76,33 +76,34 @@ def normalize_repo(repo_url: str) -> tuple[str, str]:
     return f"{owner}/{repo}".lower(), f"{owner}/{repo}"
 
 
-def _verify_public_repo(name: str) -> None:
-    try:
-        with requests.Session() as session:
-            # Do not load netrc credentials, proxy auth, or bearer tokens.
-            session.trust_env = False
-            res = session.get(f"https://api.github.com/repos/{name}",
-                              timeout=(4, 6), allow_redirects=False)
-        if res.status_code == 429 or (res.status_code == 403 and res.headers.get("X-RateLimit-Remaining") == "0"):
-            raise HTTPException(503, "GitHub is limiting trial imports. Try again later.")
-        if res.status_code in (301, 302, 307, 308):
-            raise HTTPException(400, "Use the repository's current GitHub URL.")
-        if res.status_code in (401, 403, 404):
-            raise HTTPException(403, "The trial can only open publicly accessible GitHub repositories.")
-        res.raise_for_status()
-        data = res.json()
-        if not isinstance(data, dict) or data.get("private") is not False or str(data.get("full_name")).lower() != name.lower():
-            raise HTTPException(403, "The trial can only open publicly accessible GitHub repositories.")
-        if int(data["size"]) > _MAX_GITHUB_KIB:
-            raise HTTPException(413, "This repository is too large for the trial. Sign in to import it.")
-    except (requests.RequestException, ValueError, KeyError, TypeError):
-        raise HTTPException(503, "GitHub could not verify this repository right now.") from None
+def _anonymous_git(root: Path, *args: str, timeout: int = 5) -> bytes:
+    git_env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "GCM_"))}
+    git_env.update(HOME=str(root), USERPROFILE=str(root), GIT_CONFIG_NOSYSTEM="1",
+                   GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1",
+                   LC_ALL="C")
+    command = ["git", "-c", "credential.helper=", "-c", "http.followRedirects=false",
+               "-c", "fetch.unpackLimit=1", *args]
+    if args[0] == "fetch" and os.name == "posix":
+        # Keep the fetch in one pack and bound its size in Git's worker processes.
+        command = [sys.executable, "-c",
+                   "import os, resource, sys; "
+                   "limit = int(sys.argv[1]); resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit)); "
+                   "os.execvp(sys.argv[2], sys.argv[2:])", str(_MAX_PACK_BYTES), *command]
+    result = subprocess.run(command, cwd=root, env=git_env, capture_output=True, timeout=timeout)
+    if result.returncode == 0:
+        return result.stdout
+    if any(error in result.stderr.lower() for error in (b"could not read username", b"repository not found",
+                                                        b"authentication failed")):
+        raise HTTPException(403, "The trial can only open publicly accessible GitHub repositories.")
+    if b"file size limit" in result.stderr.lower() or b"died of signal 25" in result.stderr.lower():
+        raise HTTPException(413, "This repository is too large for the trial.")
+    raise HTTPException(503, "The public snapshot could not be prepared. Try again later.")
 
 
 def open_trial_repo(visitor: UUID, name: str) -> dict:
     """Fetch a temporary bare public snapshot without touching workspace checkouts."""
     key, name = normalize_repo(name)
-    _verify_public_repo(name)
+    url = f"https://github.com/{name}.git"
     now = time.monotonic()
     for old, entry in list(_snapshots.items()):
         if entry.expires_at <= now:
@@ -118,24 +119,14 @@ def open_trial_repo(visitor: UUID, name: str) -> dict:
             raise HTTPException(429, "The trial repository cache is full. Try again later.")
         directory = TemporaryDirectory(prefix="repomind-trial-")
         root = Path(directory.name)
-        git_env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "GCM_"))}
-        git_env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
-                       GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1")
-
-        def git(*args: str, timeout: int = 5) -> bytes:
-            return subprocess.check_output(
-                ["git", "-c", "credential.helper=", "-c", "http.followRedirects=false", *args],
-                cwd=root, env=git_env, stderr=subprocess.DEVNULL, timeout=timeout,
-            )
 
         try:
-            git("init", "--bare", "--template=")
-            git("fetch", "--depth=1", "--no-tags", "--no-recurse-submodules",
-                f"https://github.com/{name}.git", "HEAD", timeout=35)
-            revision = git("rev-parse", "FETCH_HEAD").decode().strip()
+            _anonymous_git(root, "init", "--bare", "--template=")
+            _anonymous_git(root, "fetch", "--depth=1", "--no-tags", "--no-recurse-submodules", url, "HEAD", timeout=35)
+            revision = _anonymous_git(root, "rev-parse", "FETCH_HEAD").decode().strip()
             if not re.fullmatch("[0-9a-f]{40}", revision):
                 raise ValueError("Unexpected revision")
-            entries = git("ls-tree", "-r", "-l", "-z", revision).split(b"\0")
+            entries = _anonymous_git(root, "ls-tree", "-r", "-l", "-z", revision).split(b"\0")
             blobs = [entry.split(b"\t", 1)[0].split() for entry in entries if entry]
             sizes = [int(parts[3]) for parts in blobs if len(parts) == 4 and parts[1] == b"blob"]
             if len(sizes) > _MAX_FILES or sum(sizes) > _MAX_TREE_BYTES:
@@ -148,6 +139,12 @@ def open_trial_repo(visitor: UUID, name: str) -> dict:
             if isinstance(exc, (OSError, ValueError, subprocess.SubprocessError)):
                 raise HTTPException(503, "The public snapshot could not be prepared. Try again later.") from None
             raise
+    else:
+        # Recheck anonymous access before giving another visitor a cached snapshot.
+        try:
+            _anonymous_git(entry.snapshot.root, "ls-remote", "--exit-code", url, "HEAD", timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            raise HTTPException(503, "GitHub could not verify this repository right now.") from None
     _trials[visitor] = (key, entry.expires_at)
     return {"name": entry.snapshot.name, "url": f"https://github.com/{entry.snapshot.name}",
             "revision": entry.snapshot.revision, "indexed": True, "filesCount": entry.files_count}
