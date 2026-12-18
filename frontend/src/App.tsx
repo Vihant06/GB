@@ -9,7 +9,6 @@ import {SavedChats} from './components/SavedChats';
 import {AuthPage, type AuthMode} from './components/AuthPage';
 import {deleteSavedChat, describeHistoryError, listSavedChats, loadSavedMessages, renameSavedChat, saveChatMessage, savedChatRepo, supabase, workspaceAuthHeaders, type HistoryTarget, type SavedChat} from './lib/chatHistory';
 import {mergeRepoTarget, rememberRepoCounts, type RepoFileCounts} from './lib/repoState';
-import demoExample from './data/demoExample.json';
 import {INITIAL_CHAT_SESSION} from './data/chatData';
 import {
   AnswerSource,
@@ -24,12 +23,6 @@ import {
 const THEME_STORAGE_KEY = 'wayne-chat-theme';
 const BACKEND_ORIGIN = (import.meta.env.VITE_BACKEND_URL ?? '').replace(/\/+$/, '');
 
-const RECORDED_REPO: RepoTarget = {
-  name: 'Vihant06/AttendenceManagement',
-  url: 'https://github.com/Vihant06/AttendenceManagement',
-  revision: 'ad48946b5977499e9404695c182a87a80523d1cc',
-};
-
 function demoVisitor(): string {
   const key = 'repomind-demo-visitor';
   try {
@@ -41,20 +34,6 @@ function demoVisitor(): string {
   } catch {
     return crypto.randomUUID();
   }
-}
-
-function demoSession(repo: RepoTarget): ChatSession {
-  const messages: ChatMessage[] = repo.revision === RECORDED_REPO.revision ? [{
-    id: 'recorded-geofence',
-    sender: 'contact',
-    senderLabel: 'RepoMind',
-    timestamp: '',
-    text: '**Question:** ' + demoExample.prompt + '\n\n' + demoExample.report,
-    demoResult: 'recorded',
-    answerSources: demoExample.answerSources,
-    repoTarget: repo,
-  }] : [];
-  return {...INITIAL_CHAT_SESSION, messages, repoTarget: repo};
 }
 
 function currentAuthMode(): AuthMode | null {
@@ -103,7 +82,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!supabase);
   const [authMode, setAuthMode] = useState<AuthMode | null>(currentAuthMode);
   const [demoRequested, setDemoRequested] = useState(() => window.location.hash === '#demo');
-  const [guestCatalog, setGuestCatalog] = useState<RepoTarget[]>([RECORDED_REPO]);
+  const guestImportRef = useRef<AbortController | null>(null);
   const visitorRef = useRef<string | null>(null);
   const guest = authReady && !account && demoRequested;
   const [showSavedChats, setShowSavedChats] = useState(false);
@@ -130,37 +109,19 @@ export default function App() {
 
   useEffect(() => {
     if (!guest) return;
-    const controller = new AbortController();
-    let timer: number | undefined;
-    let polls = 0;
     visitorRef.current ??= demoVisitor();
-    setActiveRepo(RECORDED_REPO);
-    setSession(demoSession(RECORDED_REPO));
+    setActiveRepo(null);
+    setSession({...INITIAL_CHAT_SESSION});
     setActiveSection('Chat');
-
-    async function loadCatalog() {
-      try {
-        const response = await fetch(BACKEND_ORIGIN + '/demo/repos', {signal: controller.signal});
-        if (!response.ok) throw new Error('Demo catalog unavailable');
-        const {repositories} = await response.json() as {repositories: RepoTarget[]};
-        if (controller.signal.aborted) return;
-        setGuestCatalog(repositories);
-        setActiveRepo(repo => repositories.find(item => item.name === repo?.name) ?? repo);
-        if (repositories.every(repo => repo.indexed)) return;
-      } catch {
-        if (controller.signal.aborted) return;
-      }
-      if (++polls < 15) timer = window.setTimeout(loadCatalog, 4000);
-    }
-    void loadCatalog();
+    setShowGlobalRepoModal(true);
     return () => {
-      controller.abort();
-      window.clearTimeout(timer);
+      guestImportRef.current?.abort();
       abortControllerRef.current?.abort();
       if (!accountIdRef.current) {
         setSession({...INITIAL_CHAT_SESSION});
         setActiveRepo(null);
         setIsTyping(false);
+        setIsIndexingRepo(false);
         setShowGlobalRepoModal(false);
         setModalRepoError(null);
       }
@@ -318,23 +279,36 @@ export default function App() {
 
   const handleIndexRepo = async (repoUrl: string): Promise<RepoTarget> => {
     if (guest) {
-      const url = repoUrl.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/i, '');
-      const target = /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(url)
-        ? guestCatalog.find(repo => repo.name.toLowerCase() === url.toLowerCase()) : undefined;
-      if (!target) {
-        const message = 'Sign in to import a new repository. Guests can switch between the public demo repositories below.';
-        setModalRepoError(message);
-        throw new Error(message);
-      }
-      abortControllerRef.current?.abort();
-      setIsTyping(false);
-      setActiveRepo(target);
-      setSession(demoSession(target));
-      setActiveSection('Chat');
-      setShowGlobalRepoModal(false);
-      setModalRepoInput('');
+      const controller = new AbortController();
+      guestImportRef.current?.abort();
+      guestImportRef.current = controller;
+      setIsIndexingRepo(true);
       setModalRepoError(null);
-      return target;
+      try {
+        const response = await fetch(BACKEND_ORIGIN + '/demo/repo/link', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({repo_url: repoUrl, visitor_id: visitorRef.current}),
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Enter a public GitHub repository URL.');
+        if (controller.signal.aborted) throw new Error('Trial link canceled.');
+        const target = data as RepoTarget;
+        abortControllerRef.current?.abort();
+        setIsTyping(false);
+        setActiveRepo(target);
+        setSession({...INITIAL_CHAT_SESSION, repoTarget: target});
+        setActiveSection('Chat');
+        setShowGlobalRepoModal(false);
+        setModalRepoInput('');
+        return target;
+      } catch (error) {
+        if (!controller.signal.aborted) setModalRepoError(error instanceof Error ? error.message : 'Could not open this repository.');
+        throw error;
+      } finally {
+        if (guestImportRef.current === controller) setIsIndexingRepo(false);
+      }
     }
     const accountId = accountIdRef.current;
     setIsIndexingRepo(true);
@@ -408,7 +382,7 @@ export default function App() {
 
     const historyPayload = historyMessages
       .filter((m, index, messages) => {
-        if (m.isError || m.isStreaming || !m.text || m.demoResult === "recorded") return false;
+        if (m.isError || m.isStreaming || !m.text) return false;
         // Older user turns may lack a repository tag. Their immediate reply supplies the scope.
         const repo = m.repoTarget ?? (m.sender === 'user' && messages[index + 1]?.sender === 'contact'
           ? messages[index + 1].repoTarget : undefined);
@@ -633,7 +607,7 @@ export default function App() {
       }
 
       if (!receivedReport && !controller.signal.aborted) {
-        if (guest) throw new Error('The demo response ended early. Try again or view the recorded example.');
+        if (guest) throw new Error('The trial response ended early. Try again.');
         if (!retryEmpty) throw new Error('RepoMind returned an empty response twice. Please retry.');
         setSession(prev => ({...prev, messages: prev.messages.filter(m => m.id !== botMsgId)}));
         return await streamGeminiReply(historyMessages, promptText, savedTarget, originalMessage, false);
@@ -894,24 +868,10 @@ export default function App() {
         )}
 
         {guest && activeSection === 'Chat' && (
-          <section aria-label="Public demo" className="rounded-xl border border-[#111111] dark:border-[#42413A] bg-[#FAFAF5] dark:bg-[#282823] px-3 py-2 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p><strong>Public demo</strong> · Up to 5 live questions per UTC day. Chats are temporary.</p>
-              <a href="#sign-in" className="underline">Sign in to import repos or save chats</a>
-            </div>
-            {!activeRepo?.indexed && <p role="status" className="mt-1">The live snapshot is warming up or unavailable. You can still read the recorded example.</p>}
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span>Suggested questions</span>
-              {(activeRepo?.name === RECORDED_REPO.name
-                ? ['What are the features?', 'How does geofence check-in work?']
-                : ['What is this repository about?', 'How many tracked files are in this repo?']
-              ).map(prompt => <button key={prompt} type="button" disabled={isTyping} onClick={() => sendToSession(prompt)}
-                className="rounded-lg border border-neutral-400 px-2 py-1 hover:bg-[#F7EA78]/60 disabled:opacity-50">{prompt}</button>)}
-              {activeRepo?.name === RECORDED_REPO.name && !session.messages.some(message => message.demoResult === 'recorded') &&
-                <button type="button" onClick={() => setSession(prev => ({...prev, messages: [...prev.messages, ...demoSession(activeRepo).messages]}))}
-                  className="rounded-lg border border-neutral-400 px-2 py-1">Show recorded response</button>}
-            </div>
-          </section>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 text-xs">
+            <p>Free trial · 3 repository links and 5 live questions per UTC day</p>
+            <a href="#sign-in" className="underline">Sign in to save chats</a>
+          </div>
         )}
 
         {/* Main View Container */}
@@ -1002,10 +962,11 @@ export default function App() {
               className="space-y-4"
             >
               <div>
-                <label className="block font-mono text-xs font-medium text-[#111111] dark:text-[#ECEBE4] mb-1.5">
+                <label htmlFor="repository-url" className="block font-mono text-xs font-medium text-[#111111] dark:text-[#ECEBE4] mb-1.5">
                   GitHub Repository URL or Slug
                 </label>
                 <input
+                  id="repository-url"
                   type="text"
                   value={modalRepoInput}
                   onChange={(e) => setModalRepoInput(e.target.value)}
@@ -1017,16 +978,16 @@ export default function App() {
               </div>
 
               <p className="text-xs">{guest
-                ? <>Paste or pick a pre-indexed public demo repo. <a className="underline" href="#sign-in">Sign in</a> to import a new repository.</>
+                ? <>Paste a public GitHub repository link to start chatting.</>
                 : 'Your account can index up to 5 distinct public repositories every 365 days.'}</p>
 
               {/* Quick Picks */}
-              {(guest ? guestCatalog.length : demoRepos.length) > 0 && <div>
+              {!guest && demoRepos.length > 0 && <div>
                 <span className="block font-mono text-[10px] uppercase text-neutral-400 dark:text-[#7D7B70] mb-1.5">
                   Or pick a demo repo:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {(guest ? guestCatalog.map(repo => repo.name) : demoRepos).map((repo) => (
+                  {demoRepos.map((repo) => (
                     <button
                       key={repo}
                       type="button"
@@ -1049,7 +1010,7 @@ export default function App() {
               {isIndexingRepo && (
                 <div className="p-3 rounded-xl border border-amber-300 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 flex items-center gap-2.5 font-mono text-xs text-amber-800 dark:text-amber-300">
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Cloning repository and indexing AST symbols... This may take a few moments.</span>
+                  <span>{guest ? "Preparing the public repository..." : "Cloning repository and indexing AST symbols... This may take a few moments."}</span>
                 </div>
               )}
 
@@ -1067,7 +1028,7 @@ export default function App() {
                   disabled={isIndexingRepo || !modalRepoInput.trim()}
                   className="px-5 py-2 rounded-full border-[1.75px] border-[#111111] dark:border-[#42413A] bg-[#F7EA78] dark:bg-[#D8CB68] hover:brightness-95 disabled:opacity-40 font-mono text-xs font-semibold text-[#111111] dark:text-[#181815] shadow-[0_2px_0_0_#111111] dark:shadow-[0_2px_0_0_#0E0E0C] cursor-pointer"
                 >
-                  {isIndexingRepo ? 'Indexing...' : 'Index & Link'}
+                  {guest ? (isIndexingRepo ? 'Opening…' : 'Open Repository') : (isIndexingRepo ? 'Indexing...' : 'Index & Link')}
                 </button>
               </div>
             </form>

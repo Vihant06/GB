@@ -7,7 +7,6 @@ from textwrap import dedent
 from git import Repo, GitError
 
 from app.config import get_repo_snapshot
-from app.guardrails import safe_repo_path
 
 
 def workflow_query(query, context=""):
@@ -85,21 +84,18 @@ def parts(query):
 
 def sources(snapshot):
     try:
-        paths = Repo(snapshot.root).git.ls_files("--", "*.py", "*.md").splitlines()
+        with Repo(snapshot.root) as repo:
+            blobs = [entry for entry in repo.commit(snapshot.revision).tree.traverse()
+                     if entry.type == "blob" and entry.mode in (0o100644, 0o100755)
+                     and entry.path.endswith((".py", ".md"))]
+            remaining = 2_000_000
+            for blob in sorted(blobs, key=lambda item: (item.path.count("/"), item.path))[:250]:
+                if blob.size > min(remaining, 250_000):
+                    continue
+                remaining -= blob.size
+                yield blob.path, blob.data_stream.read().decode("utf-8", errors="replace").splitlines()
     except (GitError, OSError):
         return
-    remaining = 2_000_000
-    for name in sorted(paths, key=lambda path: (path.count("/"), path))[:250]:
-        path, error = safe_repo_path(name)
-        if (
-            error
-            or not path
-            or not path.is_file()
-            or path.stat().st_size > min(remaining, 250000)
-        ):
-            continue
-        remaining -= path.stat().st_size
-        yield name, path.read_text(encoding="utf-8", errors="replace").splitlines()
 
 
 def workflow_evidence(query):

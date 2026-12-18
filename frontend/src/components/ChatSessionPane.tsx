@@ -393,7 +393,7 @@ export function ChatSessionPane({
                           text={message.text}
                           sources={message.answerSources}
                           status={message.isStreaming ? 'streaming' : 'done'}
-                          actions={!message.isStreaming && !message.isError && message.demoResult !== "recorded"}
+                          actions={!message.isStreaming && !message.isError}
                           speed={40}
                           onRetry={onRetryLast}
                           className="font-mono text-[13px] leading-relaxed text-[#111111] dark:text-[#ECEBE4]"
@@ -404,7 +404,7 @@ export function ChatSessionPane({
                 )}
 
                 <span className="mt-1.5 px-1 font-mono text-[11px] text-neutral-400 dark:text-[#8E8C82] tabular-nums">
-                  {message.demoResult === 'recorded' ? 'Recorded response' : message.demoResult === 'live'
+                  {message.demoResult === 'live'
                     ? 'Live response' + (message.elapsedMs !== undefined ? ' · ' + (message.elapsedMs / 1000).toFixed(2) + ' s' : '')
                     : message.senderLabel + ' · ' + message.timestamp}
                 </span>

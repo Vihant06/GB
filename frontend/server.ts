@@ -32,7 +32,7 @@ async function startServer() {
     [
       '/query',
       '/query/stream',
-      '/demo/repos',
+      '/demo/repo/link',
       '/demo/query/stream',
       '/health',
       '/version',
@@ -41,7 +41,7 @@ async function startServer() {
       '/repo/active',
       '/api/query',
       '/api/query/stream',
-      '/api/demo/repos',
+      '/api/demo/repo/link',
       '/api/demo/query/stream',
       '/api/health',
       '/api/version',

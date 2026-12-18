@@ -314,23 +314,30 @@ async def stream_query(
     return _stream_query(request, req, actor_id, snapshot, decision, req_start)
 
 
-@router.get("/demo/repos")
-async def demo_catalog():
-    demo.warm_catalog()
-    return {"repositories": demo.catalog()}
+@router.post("/demo/repo/link")
+async def link_trial_repository(payload: demo.DemoTarget, req: Request):
+    demo.ensure_enabled()
+    _, name = demo.normalize_repo(payload.repo_url)
+    if demo.guest_slot.locked():
+        raise HTTPException(429, "The trial is busy. Try again shortly.", headers={"Retry-After": "15"})
+    async with demo.guest_slot:
+        peer = req.client.host if req.client else "unknown"
+        if not await anyio.to_thread.run_sync(demo.reserve_demo_import, payload.visitor_id, peer):
+            raise HTTPException(429, "Trial repository limit reached for today (UTC). Sign in to continue.")
+        return await anyio.to_thread.run_sync(demo.open_trial_repo, payload.visitor_id, name)
 
 
 @router.post("/demo/query/stream")
 async def stream_demo_query(payload: demo.DemoQuery, req: Request):
     start = time.perf_counter()
-    snapshot = demo.resolve_snapshot(payload.repo_url)
+    snapshot = demo.resolve_snapshot(payload.visitor_id, payload.repo_url)
     if demo.guest_slot.locked():
         raise HTTPException(429, "The live demo is busy. Try again shortly.", headers={"Retry-After": "15"})
     await demo.guest_slot.acquire()
     try:
         peer = req.client.host if req.client else "unknown"
         if not await anyio.to_thread.run_sync(demo.reserve_demo_query, payload.visitor_id, peer):
-            raise HTTPException(429, "Demo limit reached for today (UTC). Sign in or try the recorded example.")
+            raise HTTPException(429, "Trial question limit reached for today (UTC). Sign in to continue.")
         history = [{"role": turn.role, "text": redact_secrets(turn.text)[0]} for turn in payload.history]
         request = QueryRequest(query=payload.query, history=history, response_style=payload.response_style)
         response = _stream_query(request, req, "public-demo", snapshot, None, start, guest=True)
