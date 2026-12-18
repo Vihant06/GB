@@ -147,6 +147,25 @@ def test_end_to_end_trace_retrieves_destination_and_flags_entry_only_draft():
     assert qa._flow_trace_complete(complete, passages, question)
 
 
+def test_trace_action_uses_the_constructor_that_owns_the_cited_call():
+    files = {
+        "client.py": ["class Gateway:", "    def __init__(self):", "        self.register(Transport())"],
+        "transport.py": ["class Transport:", "    def __init__(self):", "        self.create_pool()"],
+    }
+    passages = {
+        1: qa.Passage("client.py", 2, files["client.py"][1:], "Gateway.__init__"),
+        2: qa.Passage("transport.py", 2, files["transport.py"][1:], "Transport.__init__"),
+    }
+    draft = qa.Draft(statements=[qa.Statement(
+        kind="prose", text="`Transport.__init__` registers a transport.",
+        references=[qa.EvidenceRef(passage=1, first=3, last=3, purpose="Registers the transport")],
+    )])
+    calls = qa._trace_calls(passages, files, flow=True)
+    qa._bind_trace_actors(draft, passages, calls)
+    assert draft.statements[0].text == "`Gateway.__init__` registers a transport."
+    assert draft.statements[0].references[0].passage == 1
+
+
 def test_trace_call_map_keeps_branches_when_definition_chunk_was_dropped():
     path = "rules.py"
     lines = [
