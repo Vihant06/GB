@@ -183,7 +183,7 @@ def test_broad_web_overview_uses_source_before_planning():
     ask.assert_not_called()
     report = result["final_report"].split("### Sources")[0]
     assert "admin dashboard" in report and "member home" in report
-    assert report.count("writes documents in the members collection") == 1
+    assert report.count("writes documents to the members collection in Firestore") == 1
     assert "source-verified architecture" in " ".join(result["trace_logs"])
 
 

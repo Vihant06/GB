@@ -6,7 +6,8 @@ interface VisualSidebarRailProps {
   hasActiveChat: boolean;
   onSelectSection: (section: RailSection) => void;
   historyOpen: boolean;
-  onToggleHistory: () => void;
+  onToggleHistory?: () => void;
+  guest?: boolean;
 }
 
 export function VisualSidebarRail({
@@ -15,6 +16,7 @@ export function VisualSidebarRail({
   onSelectSection,
   historyOpen,
   onToggleHistory,
+  guest = false,
 }: VisualSidebarRailProps) {
   const navItems: Array<{
     id: RailSection;
@@ -107,12 +109,12 @@ export function VisualSidebarRail({
             </button>
           );
         })}
-        <button type="button" onClick={onToggleHistory} aria-expanded={historyOpen}
+        {onToggleHistory && <button type="button" onClick={onToggleHistory} aria-expanded={historyOpen}
           aria-controls={historyOpen ? 'chat-history' : undefined}
           className="flex min-h-10 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 font-mono text-[11px] text-neutral-700 hover:bg-neutral-100 dark:text-[#ECEBE4] dark:hover:bg-neutral-800 sm:w-full sm:px-0"
         >
           <History className="size-5" aria-hidden="true" /> History
-        </button>
+        </button>}
       </nav>
 
       <button
@@ -125,7 +127,7 @@ export function VisualSidebarRail({
           strokeWidth={1.6}
         />
         <span className="font-mono text-[11px] leading-none whitespace-nowrap shrink-0">
-          Logout
+          {guest ? 'Sign In' : 'Logout'}
         </span>
       </button>
     </aside>

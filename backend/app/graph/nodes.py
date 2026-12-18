@@ -276,7 +276,9 @@ def input_guardrail_node(state: RepoMindState):
             ),
             "trace_logs": logs,
         }
-    if state.get("defer_repository_scope") and not (
+    if state.get("demo_guest"):
+        route, reason, search_query = "repo_specific", "Search the pinned public demo checkout.", ""
+    elif state.get("defer_repository_scope") and not (
         re.search(r"\b(?:official|public)\b.*\b(?:docs|documentation|examples?)\b|\bin general\b|\b(?:starter|starting) (?:snippet|example|code)\b", sanitized_query, re.I)
         and not re.search(r"\b(?:this|linked|our) (?:repo|repository|project|codebase)\b", sanitized_query, re.I)
     ):
@@ -319,6 +321,8 @@ def rate_limit_gate_node(state: RepoMindState):
     """Enforce query rate limits right before orchestration."""
     if state.get("final_report"):
         return {}
+    if state.get("demo_guest"):
+        return {"trace_logs": ["[Rate Limiter] Guest quota reserved at the demo endpoint."]}
     actor_id = state.get("actor_id") or "default_user"
     allowed, msg = check_and_record_query_rate_limit(actor_id)
     if not allowed:
@@ -340,7 +344,7 @@ def route_after_rate_limit(
         return "general_coding"
     query = state.get("user_query", "")
     snapshot = get_repo_snapshot()
-    if state.get("input_decision") and snapshot and snapshot.revision and not _file_inventory_requested(query):
+    if (state.get("input_decision") or state.get("demo_guest")) and snapshot and snapshot.revision and not _file_inventory_requested(query):
         return "repository_answer"
     if _file_inventory_requested(query) or (
         state.get("plan_reasoning") == "__ROUTE__:repo_specific"
@@ -358,6 +362,7 @@ def repository_answer_node(state: RepoMindState):
     return answer_from_checkout(
         snapshot, question, context, fast_llm or llm, llm or fast_llm,
         workflow_facts=workflow_facts,
+        latency_budget_s=30 if state.get("demo_guest") else None,
     )
 
 

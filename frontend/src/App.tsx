@@ -9,6 +9,7 @@ import {SavedChats} from './components/SavedChats';
 import {AuthPage, type AuthMode} from './components/AuthPage';
 import {deleteSavedChat, describeHistoryError, listSavedChats, loadSavedMessages, renameSavedChat, saveChatMessage, savedChatRepo, supabase, workspaceAuthHeaders, type HistoryTarget, type SavedChat} from './lib/chatHistory';
 import {mergeRepoTarget, rememberRepoCounts, type RepoFileCounts} from './lib/repoState';
+import demoExample from './data/demoExample.json';
 import {INITIAL_CHAT_SESSION} from './data/chatData';
 import {
   AnswerSource,
@@ -22,6 +23,39 @@ import {
 
 const THEME_STORAGE_KEY = 'wayne-chat-theme';
 const BACKEND_ORIGIN = (import.meta.env.VITE_BACKEND_URL ?? '').replace(/\/+$/, '');
+
+const RECORDED_REPO: RepoTarget = {
+  name: 'Vihant06/AttendenceManagement',
+  url: 'https://github.com/Vihant06/AttendenceManagement',
+  revision: 'ad48946b5977499e9404695c182a87a80523d1cc',
+};
+
+function demoVisitor(): string {
+  const key = 'repomind-demo-visitor';
+  try {
+    const stored = sessionStorage.getItem(key);
+    if (stored && /^[0-9a-f-]{36}$/i.test(stored)) return stored;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(key, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function demoSession(repo: RepoTarget): ChatSession {
+  const messages: ChatMessage[] = repo.revision === RECORDED_REPO.revision ? [{
+    id: 'recorded-geofence',
+    sender: 'contact',
+    senderLabel: 'RepoMind',
+    timestamp: '',
+    text: '**Question:** ' + demoExample.prompt + '\n\n' + demoExample.report,
+    demoResult: 'recorded',
+    answerSources: demoExample.answerSources,
+    repoTarget: repo,
+  }] : [];
+  return {...INITIAL_CHAT_SESSION, messages, repoTarget: repo};
+}
 
 function currentAuthMode(): AuthMode | null {
   if (window.location.hash === '#sign-in') return 'sign-in';
@@ -68,6 +102,10 @@ export default function App() {
   const [account, setAccount] = useState<{id: string; email?: string; name: string} | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [authMode, setAuthMode] = useState<AuthMode | null>(currentAuthMode);
+  const [demoRequested, setDemoRequested] = useState(() => window.location.hash === '#demo');
+  const [guestCatalog, setGuestCatalog] = useState<RepoTarget[]>([RECORDED_REPO]);
+  const visitorRef = useRef<string | null>(null);
+  const guest = authReady && !account && demoRequested;
   const [showSavedChats, setShowSavedChats] = useState(false);
   const [savedChats, setSavedChats] = useState<SavedChat[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -82,10 +120,52 @@ export default function App() {
   const repoStatsRef = useRef<Record<string, RepoFileCounts>>({});
 
   useEffect(() => {
-    const syncAuthMode = () => setAuthMode(currentAuthMode());
+    const syncAuthMode = () => {
+      setAuthMode(currentAuthMode());
+      setDemoRequested(window.location.hash === '#demo');
+    };
     window.addEventListener('hashchange', syncAuthMode);
     return () => window.removeEventListener('hashchange', syncAuthMode);
   }, []);
+
+  useEffect(() => {
+    if (!guest) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let polls = 0;
+    visitorRef.current ??= demoVisitor();
+    setActiveRepo(RECORDED_REPO);
+    setSession(demoSession(RECORDED_REPO));
+    setActiveSection('Chat');
+
+    async function loadCatalog() {
+      try {
+        const response = await fetch(BACKEND_ORIGIN + '/demo/repos', {signal: controller.signal});
+        if (!response.ok) throw new Error('Demo catalog unavailable');
+        const {repositories} = await response.json() as {repositories: RepoTarget[]};
+        if (controller.signal.aborted) return;
+        setGuestCatalog(repositories);
+        setActiveRepo(repo => repositories.find(item => item.name === repo?.name) ?? repo);
+        if (repositories.every(repo => repo.indexed)) return;
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      if (++polls < 15) timer = window.setTimeout(loadCatalog, 4000);
+    }
+    void loadCatalog();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      abortControllerRef.current?.abort();
+      if (!accountIdRef.current) {
+        setSession({...INITIAL_CHAT_SESSION});
+        setActiveRepo(null);
+        setIsTyping(false);
+        setShowGlobalRepoModal(false);
+        setModalRepoError(null);
+      }
+    };
+  }, [guest]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -237,6 +317,25 @@ export default function App() {
   }, [account?.id]);
 
   const handleIndexRepo = async (repoUrl: string): Promise<RepoTarget> => {
+    if (guest) {
+      const url = repoUrl.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/i, '');
+      const target = /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(url)
+        ? guestCatalog.find(repo => repo.name.toLowerCase() === url.toLowerCase()) : undefined;
+      if (!target) {
+        const message = 'Sign in to import a new repository. Guests can switch between the public demo repositories below.';
+        setModalRepoError(message);
+        throw new Error(message);
+      }
+      abortControllerRef.current?.abort();
+      setIsTyping(false);
+      setActiveRepo(target);
+      setSession(demoSession(target));
+      setActiveSection('Chat');
+      setShowGlobalRepoModal(false);
+      setModalRepoInput('');
+      setModalRepoError(null);
+      return target;
+    }
     const accountId = accountIdRef.current;
     setIsIndexingRepo(true);
     setModalRepoError(null);
@@ -309,7 +408,7 @@ export default function App() {
 
     const historyPayload = historyMessages
       .filter((m, index, messages) => {
-        if (m.isError || m.isStreaming || !m.text) return false;
+        if (m.isError || m.isStreaming || !m.text || m.demoResult === "recorded") return false;
         // Older user turns may lack a repository tag. Their immediate reply supplies the scope.
         const repo = m.repoTarget ?? (m.sender === 'user' && messages[index + 1]?.sender === 'contact'
           ? messages[index + 1].repoTarget : undefined);
@@ -327,18 +426,20 @@ export default function App() {
     let receivedReport = false;
 
     try {
-      const backendUrl = `${BACKEND_ORIGIN}/query/stream`;
+      const backendUrl = BACKEND_ORIGIN + (guest ? '/demo/query/stream' : '/query/stream');
+      const authHeaders = guest ? {} : await workspaceAuthHeaders();
+      const started = performance.now();
 
       const response = await fetch(backendUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...await workspaceAuthHeaders(),
+          ...authHeaders,
         },
         body: JSON.stringify({
           query: promptText,
           repo_url: activeRepo?.url,
-          repo_revision: activeRepo?.revision,
+          ...(guest ? {visitor_id: visitorRef.current} : {repo_revision: activeRepo?.revision}),
           history: historyPayload,
           response_style: responseStyle,
         }),
@@ -495,6 +596,7 @@ export default function App() {
             const finalReport = payload.report;
             if (!finalReport?.trim()) continue;
             receivedReport = true;
+            const elapsedMs = Math.round(performance.now() - started);
             const repoTarget = activeRepo && payload.repo_revision
               ? {...activeRepo, revision: payload.repo_revision} : activeRepo ?? undefined;
             if (savedTarget && finalReport && !controller.signal.aborted) {
@@ -512,6 +614,8 @@ export default function App() {
                   ? {
                       ...m,
                       text: finalReport || m.text,
+                      demoResult: guest ? "live" : undefined,
+                      elapsedMs: guest ? elapsedMs : undefined,
                       isStreaming: false,
                       progressStep: undefined,
                       traceLogs: payload.trace_logs,
@@ -529,6 +633,7 @@ export default function App() {
       }
 
       if (!receivedReport && !controller.signal.aborted) {
+        if (guest) throw new Error('The demo response ended early. Try again or view the recorded example.');
         if (!retryEmpty) throw new Error('RepoMind returned an empty response twice. Please retry.');
         setSession(prev => ({...prev, messages: prev.messages.filter(m => m.id !== botMsgId)}));
         return await streamGeminiReply(historyMessages, promptText, savedTarget, originalMessage, false);
@@ -575,6 +680,7 @@ export default function App() {
     attachment?: {fileName: string; fileSize: string; content?: string},
     resetFirst = false
   ) => {
+    if (guest && (!activeRepo || attachment || !text.trim() || text.length > 1200 || isTyping)) return;
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       sender: 'user',
@@ -609,7 +715,7 @@ export default function App() {
     if (userId && !conversationRef.current) {
       conversationRef.current = {id: crypto.randomUUID(), userId, title: text.trim().slice(0, 90) || 'New chat', repo: activeRepo ?? undefined};
     }
-    const savedTarget = conversationRef.current ?? undefined;
+    const savedTarget = userId && !guest ? conversationRef.current ?? undefined : undefined;
     setSession((prev) => ({
       ...prev,
       id: savedTarget?.id ?? prev.id,
@@ -664,7 +770,7 @@ export default function App() {
     abortControllerRef.current?.abort();
     setIsTyping(false);
     setSession({...INITIAL_CHAT_SESSION, repoTarget: activeRepo ?? undefined});
-    setActiveSection('Home');
+    setActiveSection(guest ? 'Chat' : 'Home');
     if (!window.matchMedia('(min-width: 640px)').matches) setShowSavedChats(false);
   };
 
@@ -712,6 +818,10 @@ export default function App() {
   };
 
   const handleRailSelect = (section: RailSection) => {
+    if (guest && section === 'Logout') {
+      window.location.hash = '#sign-in';
+      return;
+    }
     if (section === 'Logout') {
       if (accountIdRef.current) {
         void signOut();
@@ -727,17 +837,17 @@ export default function App() {
       return;
     }
     setRailNotice(null);
-    setActiveSection(section);
+    setActiveSection(guest && section === "Home" ? "Chat" : section);
   };
 
   if (!authReady) {
     return <main className="grid min-h-screen place-items-center bg-[#FAFAF5] text-sm dark:bg-[#181815] dark:text-[#ECEBE4]">
-      <p role="status">Checking your sign-in…</p>
+      <p role="status">Checking your sign-inâ€¦</p>
     </main>;
   }
-  if (!account) {
+  if (!account && !guest) {
     const mode = authMode ?? 'sign-in';
-    return <AuthPage key={mode} mode={mode} />;
+    return <AuthPage key={mode} mode={mode} landing={!authMode} />;
   }
 
   return (
@@ -748,10 +858,11 @@ export default function App() {
         hasActiveChat={session.messages.length > 0}
         onSelectSection={handleRailSelect}
         historyOpen={showSavedChats}
-        onToggleHistory={() => showSavedChats ? closeHistory() : setShowSavedChats(true)}
+        guest={guest}
+        onToggleHistory={guest ? undefined : () => showSavedChats ? closeHistory() : setShowSavedChats(true)}
       />
 
-      {showSavedChats && (
+      {account && showSavedChats && (
         <SavedChats
           chats={savedChats} activeChatId={session.id} loading={historyLoading} error={historyListError ?? historyError}
           onClose={closeHistory} onNewChat={handleNewChat}
@@ -765,7 +876,7 @@ export default function App() {
       {/* Main workspace column */}
       <main className="flex-1 flex flex-col gap-3.5 sm:gap-4 min-w-0 min-h-0 h-full relative">
         <TopBar
-          userName={account.name}
+          userName={account?.name ?? "guest"}
           activeSection={activeSection}
           hasMessages={session.messages.length > 0}
           activeRepo={activeRepo}
@@ -780,6 +891,27 @@ export default function App() {
           >
             {railNotice}
           </div>
+        )}
+
+        {guest && activeSection === 'Chat' && (
+          <section aria-label="Public demo" className="rounded-xl border border-[#111111] dark:border-[#42413A] bg-[#FAFAF5] dark:bg-[#282823] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p><strong>Public demo</strong> · Up to 5 live questions per UTC day. Chats are temporary.</p>
+              <a href="#sign-in" className="underline">Sign in to import repos or save chats</a>
+            </div>
+            {!activeRepo?.indexed && <p role="status" className="mt-1">The live snapshot is warming up or unavailable. You can still read the recorded example.</p>}
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span>Suggested questions</span>
+              {(activeRepo?.name === RECORDED_REPO.name
+                ? ['What are the features?', 'How does geofence check-in work?']
+                : ['What is this repository about?', 'How many tracked files are in this repo?']
+              ).map(prompt => <button key={prompt} type="button" disabled={isTyping} onClick={() => sendToSession(prompt)}
+                className="rounded-lg border border-neutral-400 px-2 py-1 hover:bg-[#F7EA78]/60 disabled:opacity-50">{prompt}</button>)}
+              {activeRepo?.name === RECORDED_REPO.name && !session.messages.some(message => message.demoResult === 'recorded') &&
+                <button type="button" onClick={() => setSession(prev => ({...prev, messages: [...prev.messages, ...demoSession(activeRepo).messages]}))}
+                  className="rounded-lg border border-neutral-400 px-2 py-1">Show recorded response</button>}
+            </div>
+          </section>
         )}
 
         {/* Main View Container */}
@@ -809,6 +941,7 @@ export default function App() {
           ) : (
             <ChatSessionPane
               session={session}
+              demoMode={guest}
               activeRepo={activeRepo}
               isTyping={isTyping}
               onSendMessage={handleSendMessageInChat}
@@ -883,15 +1016,17 @@ export default function App() {
                 />
               </div>
 
-              <p className="text-xs">Your account can index up to 5 distinct public repositories every 365 days.</p>
+              <p className="text-xs">{guest
+                ? <>Paste or pick a pre-indexed public demo repo. <a className="underline" href="#sign-in">Sign in</a> to import a new repository.</>
+                : 'Your account can index up to 5 distinct public repositories every 365 days.'}</p>
 
               {/* Quick Picks */}
-              {demoRepos.length > 0 && <div>
+              {(guest ? guestCatalog.length : demoRepos.length) > 0 && <div>
                 <span className="block font-mono text-[10px] uppercase text-neutral-400 dark:text-[#7D7B70] mb-1.5">
                   Or pick a demo repo:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {demoRepos.map((repo) => (
+                  {(guest ? guestCatalog.map(repo => repo.name) : demoRepos).map((repo) => (
                     <button
                       key={repo}
                       type="button"

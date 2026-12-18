@@ -8,6 +8,14 @@ RepoMind analyzes GitHub repositories using specialized LangGraph agents for rep
 
 ---
 
+## Public demo
+
+Choose **Try Demo** or share the app's `/#demo` link. The demo opens the same chat interface with a labeled recorded answer and clickable citations. Guests can paste or pick AttendenceManagement and FastAPI from the server's pinned public catalog. Switching repos starts a fresh guest chat. Sign in to import a new repo or save history.
+
+Live demo requests use the shared streaming answer pipeline. The browser displays wall-clock latency, including network time. The server allows five queries per browser session ID, 15 per observed client network address, and 50 globally per UTC day. The network and global caps also apply when visitors open a new session. A single guest query can run at a time with the existing single-worker setup. Guest chats are held in browser memory.
+
+The server warms only approved pinned snapshots on the first catalog visit. Live queries never fetch a repository on demand. A checkout conflict or a failed warmup leaves that snapshot unavailable, and the recorded example remains usable. Set `REPOMIND_DEMO_LIVE_ENABLED=0` to disable live guest queries while keeping the recorded demo. Use a stable `REPOMIND_DEMO_IP_SECRET` if network counters should survive service restarts with a persistent SQLite database. Client addresses come from the ASGI server's trusted proxy handling. Keep that configuration restricted to your hosting proxy. A Free Render instance can lose its local SQLite counts and cached snapshots after restart.
+
 ## Architecture Overview
 
 ```mermaid

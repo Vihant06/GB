@@ -29,6 +29,8 @@ export interface ChatMessage {
   text?: string;
   attachment?: FileAttachment;
   isStreaming?: boolean;
+  demoResult?: "recorded" | "live";
+  elapsedMs?: number;
   isError?: boolean;
   progressStep?: string;
   traceLogs?: string[];

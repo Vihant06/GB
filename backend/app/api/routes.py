@@ -20,6 +20,7 @@ import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
+from app.api import demo
 from app.api.deps import demo_repositories, get_actor_identity
 from app.budget import get_current_budget, request_budget_scope
 from app.config import BASE_DIR, DB_PATH, RepositorySnapshot, get_build_commit, get_repo_full_name, get_repo_root, repository_scope
@@ -310,7 +311,50 @@ async def stream_query(
     """
     req_start = time.perf_counter()
     snapshot, decision = await _prepare_query(request, actor_id)
+    return _stream_query(request, req, actor_id, snapshot, decision, req_start)
 
+
+@router.get("/demo/repos")
+async def demo_catalog():
+    demo.warm_catalog()
+    return {"repositories": demo.catalog()}
+
+
+@router.post("/demo/query/stream")
+async def stream_demo_query(payload: demo.DemoQuery, req: Request):
+    start = time.perf_counter()
+    snapshot = demo.resolve_snapshot(payload.repo_url)
+    if demo.guest_slot.locked():
+        raise HTTPException(429, "The live demo is busy. Try again shortly.", headers={"Retry-After": "15"})
+    await demo.guest_slot.acquire()
+    try:
+        peer = req.client.host if req.client else "unknown"
+        if not await anyio.to_thread.run_sync(demo.reserve_demo_query, payload.visitor_id, peer):
+            raise HTTPException(429, "Demo limit reached for today (UTC). Sign in or try the recorded example.")
+        history = [{"role": turn.role, "text": redact_secrets(turn.text)[0]} for turn in payload.history]
+        request = QueryRequest(query=payload.query, history=history, response_style=payload.response_style)
+        response = _stream_query(request, req, "public-demo", snapshot, None, start, guest=True)
+    except BaseException:
+        demo.guest_slot.release()
+        raise
+
+    body = response.body_iterator
+
+    async def release_on_close():
+        try:
+            async for chunk in body:
+                yield chunk
+        finally:
+            try:
+                await body.aclose()
+            finally:
+                demo.guest_slot.release()
+
+    response.body_iterator = release_on_close()
+    return response
+
+
+def _stream_query(request, req, actor_id, snapshot, decision, req_start, *, guest=False):
     async def event_generator() -> AsyncGenerator[str, None]:
         with request_budget_scope() as budget:
             initial_state = {
@@ -318,6 +362,7 @@ async def stream_query(
                 **({"input_decision": decision} if decision is not None else {}),
                 "chat_history": request.history[-6:],
                 "actor_id": actor_id,
+                "demo_guest": guest,
                 "attempt_count": 0,
                 "plan_reasoning": "",
                 "tasks": [],
@@ -357,7 +402,7 @@ async def stream_query(
             async def _produce_graph_events() -> None:
                 try:
                     with repository_scope(snapshot):
-                        for attempt in range(2):
+                        for attempt in range(1 if guest else 2):
                             has_report = False
                             try:
                                 async for event in repomind_graph.astream(initial_state, stream_mode="updates"):
@@ -483,7 +528,7 @@ async def stream_query(
                     {
                         "report": final_report,
                         "text": "",
-                        "trace_logs": [_sanitize_log(l) for l in collected_logs],
+                        "trace_logs": [] if guest else [_sanitize_log(l) for l in collected_logs],
                         "verified_citations": verified_citations,
                         "answer_sources": answer_sources,
                         "repo_revision": snapshot.revision,

@@ -73,6 +73,7 @@ function getSourcesForMessage(message: ChatMessage, repo?: RepoTarget | null): W
 
 interface ChatSessionPaneProps {
   session: ChatSession;
+  demoMode?: boolean;
   activeRepo?: RepoTarget | null;
   isTyping: boolean;
   onSendMessage: (
@@ -87,6 +88,7 @@ interface ChatSessionPaneProps {
 
 export function ChatSessionPane({
   session,
+  demoMode = false,
   activeRepo,
   isTyping,
   onSendMessage,
@@ -391,7 +393,7 @@ export function ChatSessionPane({
                           text={message.text}
                           sources={message.answerSources}
                           status={message.isStreaming ? 'streaming' : 'done'}
-                          actions={!message.isStreaming && !message.isError}
+                          actions={!message.isStreaming && !message.isError && message.demoResult !== "recorded"}
                           speed={40}
                           onRetry={onRetryLast}
                           className="font-mono text-[13px] leading-relaxed text-[#111111] dark:text-[#ECEBE4]"
@@ -402,7 +404,9 @@ export function ChatSessionPane({
                 )}
 
                 <span className="mt-1.5 px-1 font-mono text-[11px] text-neutral-400 dark:text-[#8E8C82] tabular-nums">
-                  {message.senderLabel} · {message.timestamp}
+                  {message.demoResult === 'recorded' ? 'Recorded response' : message.demoResult === 'live'
+                    ? 'Live response' + (message.elapsedMs !== undefined ? ' · ' + (message.elapsedMs / 1000).toFixed(2) + ' s' : '')
+                    : message.senderLabel + ' · ' + message.timestamp}
                 </span>
               </div>
             );
@@ -536,9 +540,10 @@ export function ChatSessionPane({
               onChange={(e) => setDraft(e.target.value)}
               placeholder="type your messages..."
               aria-label="Type your message"
+              maxLength={demoMode ? 1200 : undefined}
               className="flex-1 bg-transparent font-mono text-[13px] text-[#111111] dark:text-[#ECEBE4] placeholder:text-neutral-400 dark:placeholder:text-[#7D7B70] focus:outline-none min-w-0"
             />
-            <button
+            {!demoMode && <button
               type="button"
               onClick={() => setShowAttachMenu((prev) => !prev)}
               aria-label="Attach file"
@@ -546,7 +551,7 @@ export function ChatSessionPane({
               className="w-8 h-8 rounded-full flex items-center justify-center text-[#111111] dark:text-[#ECEBE4] hover:bg-neutral-100 dark:hover:bg-[#35352E] transition-colors shrink-0 cursor-pointer"
             >
               <Paperclip className="w-[18px] h-[18px]" strokeWidth={1.85} />
-            </button>
+            </button>}
           </div>
 
           {draft.trim() || pendingAttachment ? (

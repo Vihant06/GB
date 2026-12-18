@@ -6,9 +6,10 @@ export type AuthMode = 'sign-in' | 'sign-up';
 
 interface AuthPageProps {
   mode: AuthMode;
+  landing?: boolean;
 }
 
-export function AuthPage({mode}: AuthPageProps) {
+export function AuthPage({mode, landing = false}: AuthPageProps) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,10 +69,15 @@ export function AuthPage({mode}: AuthPageProps) {
             </span>
             RepoMind
           </div>
-          <h1 id="auth-title" className="text-2xl font-semibold">{isSignUp ? 'Create your account' : 'Sign in to RepoMind'}</h1>
+          <h1 id="auth-title" className="text-2xl font-semibold">{landing ? 'Explore a GitHub repository' : isSignUp ? 'Create your account' : 'Sign in to RepoMind'}</h1>
           <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-            {isSignUp ? 'Save repository chats and pick them up on another device.' : 'Open your saved repository chats.'}
+            {landing ? 'Ask questions about code and follow the source citations in RepoMind.' : isSignUp ? 'Save repository chats and pick them up on another device.' : 'Open your saved repository chats.'}
           </p>
+          {landing ? <div className="mt-6 space-y-3">
+            <a href="#demo" className="flex min-h-11 items-center justify-center rounded-xl border-2 border-[#111111] bg-[#9BD5F7] px-4 font-semibold text-[#111111] hover:bg-[#b9e1fb]">Try Demo</a>
+            <p className="text-center text-sm text-neutral-600 dark:text-neutral-300">No sign-up required for the demo</p>
+            <a href="#sign-in" className="flex min-h-11 items-center justify-center rounded-xl border border-neutral-400 px-4 font-medium hover:bg-neutral-100 dark:hover:bg-[#282823]">Sign In</a>
+          </div> : <>
           <form onSubmit={submit} className="mt-6 space-y-3 text-sm">
             {isSignUp && (
               <label className="block">Username
@@ -106,6 +112,7 @@ export function AuthPage({mode}: AuthPageProps) {
               {isSignUp ? 'Sign in' : 'Sign up'}
             </a>
           </p>
+          </>}
         </section>
       </div>
     </main>

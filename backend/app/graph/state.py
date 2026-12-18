@@ -108,6 +108,7 @@ class RepoMindState(TypedDict):
     defer_repository_scope: NotRequired[bool]
     answer_sources: NotRequired[list[dict]]
     input_decision: NotRequired[dict]
+    demo_guest: bool
     actor_id: str
     attempt_count: int
     plan_reasoning: str
