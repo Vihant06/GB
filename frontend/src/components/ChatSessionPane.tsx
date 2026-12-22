@@ -109,7 +109,7 @@ export function ChatSessionPane({
   const effectiveRepo = session.repoTarget || activeRepo;
 
   const streamEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -531,17 +531,23 @@ export function ChatSessionPane({
           className="hidden"
         />
 
-        <form onSubmit={handleSubmit} className="flex items-center gap-3">
-          <div className="flex-1 flex items-center h-11 rounded-full border-[1.75px] border-[#111111] dark:border-[#42413A] bg-white dark:bg-[#282823] pl-5 pr-3 focus-within:ring-2 focus-within:ring-[#111111]/20 dark:focus-within:ring-[#ECEBE4]/20 transition-all">
-            <input
+        <form onSubmit={handleSubmit} className="flex items-end gap-3">
+          <div className="flex min-w-0 flex-1 items-end rounded-[22px] border-[1.75px] border-[#111111] dark:border-[#42413A] bg-white dark:bg-[#282823] pl-5 pr-3 py-1 focus-within:ring-2 focus-within:ring-[#111111]/20 dark:focus-within:ring-[#ECEBE4]/20">
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={1}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder="type your messages..."
               aria-label="Type your message"
               maxLength={demoMode ? 1200 : undefined}
-              className="flex-1 bg-transparent font-mono text-[13px] text-[#111111] dark:text-[#ECEBE4] placeholder:text-neutral-400 dark:placeholder:text-[#7D7B70] focus:outline-none min-w-0"
+              className="min-w-0 flex-1 resize-none max-h-[min(12rem,32vh)] overflow-y-auto [field-sizing:content] [overflow-wrap:anywhere] bg-transparent py-1.5 font-mono text-[13px] leading-5 text-[#111111] dark:text-[#ECEBE4] placeholder:text-neutral-400 dark:placeholder:text-[#7D7B70] focus:outline-none"
             />
             {!demoMode && <button
               type="button"

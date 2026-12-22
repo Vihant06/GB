@@ -1475,7 +1475,7 @@ def _fast_retrieval_fallback(snapshot: RepositorySnapshot, question: str, passag
                 text = f"{Path(passage.path).name} defines `{name}`."
                 purpose = f"Declaration of {name}"
             elif not named_trace and re.match(r"(?:return|yield)\s+", line) and (
-                    _words(line) & _words(question) or passage.symbol):
+                    _words(line + " " + passage.symbol) & _words(question)):
                 name = passage.symbol or Path(passage.path).name
                 text = f"One output path in `{name}` uses `{line}`."
                 purpose = f"Output expression in {name}"
@@ -1915,14 +1915,30 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
     tracked = getattr(files, "tracked_paths", None)
     existence = re.fullmatch(
         r"(?:does\s+(?:this|the)\s+(?:repo(?:sitory)?|project)\s+(?:contain|include|have)\s+"
-        r"|(?:is|does)\s+`?)(?P<path>[\w.-]+(?:/[\w.-]+)*\.[\w-]+)`?"
-        r"(?:\s+(?:present|tracked|exist|in (?:this|the) (?:repo(?:sitory)?|project)))?[?.!]*",
-        question.strip(), re.I,
+        r"|(?:is|does)\s+)`?(?P<path>[\w.-]+(?:/[\w.-]+)*\.[\w-]+)`?"
+        r"(?:\s+(?:present|tracked|exist|in (?:this|the) (?:repo(?:sitory)?|project)))?"
+        r"(?:\s+at\s+(?:this|the)(?:\s+(?:linked|pinned|specified))?\s+(?:commit|revision))?"
+        r"[?.!]*(?P<instructions>.*)",
+        question.strip(), re.I | re.S,
     )
-    if existence and tracked is not None and not disclose_declined:
+    inspection_notes = (
+        r"(?:\s*(?:verify|check|confirm|cite|link|scope|limit|report|say|if)\b[^.?!]*(?:[.!]|$))*"
+    )
+    if (existence and re.fullmatch(inspection_notes, existence["instructions"], re.I)
+            and tracked is not None and not disclose_declined):
         path = existence["path"]
-        if _safe_source_path(path) and path not in tracked and not _exact_paths(path, tracked):
-            return {"final_report": _manifest_absence([path], snapshot), "answer_sources": [],
+        if _safe_source_path(path):
+            if path in tracked:
+                report = (
+                    f"The pinned Git tree contains `{path}`. "
+                    f"[Pinned Git tree](https://github.com/{snapshot.name}/tree/{snapshot.revision})"
+                )
+            elif "/" not in path and any(Path(candidate).name == path for candidate in tracked):
+                report = ""
+            else:
+                report = _manifest_absence([path], snapshot)
+            if report:
+                return {"final_report": report, "answer_sources": [],
                     "trace_logs": ["[Repository Answer] Checked path against the pinned Git manifest."]}
     non_software_topics = {
         "creative writing": r"\b(?:write|compose|make|give|tell|sing|create)\b.{0,40}\b(?:limerick|poem|sonnet|haiku|song|ballad)\b",
@@ -2479,7 +2495,11 @@ def answer_from_checkout(snapshot: RepositorySnapshot, question: str, context: s
                 draft = Draft(statements=[*draft.statements[:12-len(additions)], *additions])
         if overview_ids:
             draft = _complete_role_coverage(draft, passages, overview_ids)
-        return _render(snapshot, draft, passages)
+        unique = {}
+        for statement in draft.statements:
+            key = (statement.kind, " ".join(statement.text.split()).casefold())
+            unique.setdefault(key, statement)
+        return _render(snapshot, draft.model_copy(update={"statements": list(unique.values())}), passages)
 
     def write_draft(model, cap):
         schema = TraceDraft if qualified_trace else Draft

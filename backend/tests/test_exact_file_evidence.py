@@ -132,12 +132,16 @@ def test_coverage_adds_omitted_roles_without_duplication():
     assert result.statements[-1].references[0].passage == 2
 
 
-def test_exact_absence_cites_only_manifest():
+@pytest.mark.parametrize("question", [
+    "Does this repository contain src/train.py?",
+    "Does this repository contain `src/train.py` at the linked commit? Verify the exact path against the pinned Git tree and link to that tree. Scope your conclusion to that path. If you can’t verify the tree, say so.",
+])
+def test_exact_absence_cites_only_manifest(question):
     snapshot = RepositorySnapshot("owner/project", Path("."), "a" * 40)
     files = answer._SourceFiles({"docs/guide.md": ["Some unrelated text"]})
     files.tracked_paths = frozenset(files)
     with patch.object(answer, "_read_checkout", return_value=(list(files), files)):
-        result = answer.answer_from_checkout(snapshot, "Does this repository contain src/train.py?", "", None, None)
+        result = answer.answer_from_checkout(snapshot, question, "", None, None)
     assert f"https://github.com/owner/project/tree/{snapshot.revision}" in result["final_report"]
     assert "does not contain" in result["final_report"]
     assert not result.get("answer_sources")
