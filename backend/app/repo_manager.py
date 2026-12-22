@@ -23,6 +23,7 @@ from app.config import (
     get_repo_full_name,
 )
 from app.database import _classify_repo_file, _extract_doc_lang, index_repo_symbols, save_repository_map
+from app.database import save_repository_manifest
 
 logger = logging.getLogger("repomind.repo_manager")
 _ready_indexes: dict[Path, Dict[str, Any]] = {}
@@ -200,6 +201,14 @@ def _index_checkout(full_name: str, canonical_url: str, target_dir: Path, revisi
 
     index_key = f"{full_name.lower()}@{revision}"
     index_repo_symbols(index_key, fts_entries)
+    indexed_paths = {path for path, _ in fts_entries}
+    with Repo(target_dir) as checkout:
+        manifest = {
+            entry.path: "indexed" if entry.path in indexed_paths else "not_indexed"
+            for entry in checkout.commit(revision).tree.traverse()
+            if entry.type != "tree"
+        }
+    save_repository_manifest(index_key, manifest)
     searchable = set(prod_py + non_py_prod)
     save_repository_map(index_key, [
         {"path": path, "symbols": preview.split(" | ", 1)[1][:600] if path.endswith(".py") and " | " in preview else "",

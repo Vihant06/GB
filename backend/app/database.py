@@ -55,6 +55,12 @@ def load_repository_map(index_key: str) -> list[dict]:
     return json.loads(row[0]) if row else []
 
 
+def save_repository_manifest(index_key: str, entries: dict[str, str]) -> None:
+    init_db()
+    with contextlib.closing(connect_sqlite()) as conn, conn:
+        conn.execute("INSERT OR REPLACE INTO repository_manifests VALUES (?, ?)", (index_key, json.dumps(entries)))
+
+
 def reserve_repository_slot(actor_id: str, repo_name: str, db_path: str | None = None) -> bool:
     """Reserve one of five distinct GitHub repositories in a rolling 365-day window."""
     init_db(db_path)
@@ -107,6 +113,13 @@ def init_db(db_path: str | None = None, force: bool = False) -> None:
 
                 conn.execute("""
                     CREATE TABLE IF NOT EXISTS repository_maps (
+                        index_key TEXT PRIMARY KEY,
+                        entries TEXT NOT NULL
+                    )
+                """)
+
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS repository_manifests (
                         index_key TEXT PRIMARY KEY,
                         entries TEXT NOT NULL
                     )
